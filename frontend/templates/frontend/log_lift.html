@@ -4,8 +4,12 @@
 <div class="card mx-auto" style="max-width: 480px">
   <div class="card-body p-4">
     <h1 class="h3 mb-3">Log a lift</h1>
+<<<<<<< HEAD
     <div id="lift-status" class="alert d-none" role="status"></div>
     <form method="post" id="lift-form" data-user-id="1">
+=======
+    <form method="post">
+>>>>>>> 8b003782e9bf77c857df04046171260e8a36d354
       <div class="mb-3">
         <label for="exercise" class="form-label">Exercise</label>
         <select id="exercise" name="exercise_id" class="form-select" required>
@@ -26,6 +30,7 @@
     </form>
   </div>
 </div>
+<<<<<<< HEAD
 <script>
   // Posts the form to the lift logging API (POST /api/users/<id>/lifts).
   const form = document.getElementById("lift-form");
@@ -67,4 +72,6 @@
     status.textContent = text;
   }
 </script>
+=======
+>>>>>>> 8b003782e9bf77c857df04046171260e8a36d354
 {% endblock %}
