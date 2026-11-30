@@ -29,11 +29,6 @@ body{margin:0}
 @media (prefers-reduced-motion:reduce){.el-badge .plate{animation:none}}
 /* Elo Lifts Draft D - shared components (both directions) */
 
-/* phone screen frame used only on the comp boards */
-.screen{width:390px;min-height:844px;background:var(--iron);position:relative;overflow:hidden;display:flex;flex-direction:column;
-  box-shadow:0 0 0 1px #262C32, 0 30px 60px -20px rgba(0,0,0,.6)}
-.screen main{flex:1;padding-bottom:132px}
-
 /* header bar: solid grey, machined bottom edge */
 .appbar{height:56px;background:var(--header);display:flex;align-items:center;justify-content:space-between;padding:0 16px;
   border-bottom:1px solid #0B0D0F;box-shadow:inset 0 -1px 0 rgba(255,255,255,.03)}
@@ -50,10 +45,6 @@ body{margin:0}
 .sec-head{display:flex;align-items:baseline;justify-content:space-between;padding:0 16px;margin:0 0 8px}
 .sec-head h2{font:700 24px/1.1 var(--cond);letter-spacing:.01em;margin:0}
 .sec-head a{font:600 15px var(--cond);color:var(--teal);text-decoration:none;letter-spacing:.02em;padding:12px 0 12px 12px}
-
-/* knurled divider */
-.knurl{height:8px;margin:0 16px;border-radius:1px;opacity:.55;
-  background:repeating-linear-gradient(45deg,#3A434C 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,#3A434C 0 1px,transparent 1px 4px),#171B20}
 
 /* progress: one teal fill, fills once */
 .track{height:10px;background:#0C0E10;border-radius:1px;box-shadow:inset 0 1px 2px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.04);position:relative;overflow:hidden}
@@ -78,13 +69,6 @@ body{margin:0}
 .chip.up{background:rgba(47,181,154,.14);color:#5BD6BB;box-shadow:inset 0 0 0 1px rgba(47,181,154,.35)}
 .chip.eq{background:#232A31;color:var(--muted)}
 .chip.dn{background:transparent;color:var(--dim);box-shadow:inset 0 0 0 1px #2E363E}
-
-/* judges lights */
-.lights{display:flex;gap:8px}
-.lights i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#E6E9EA 55%,#B9BEC2);
-  box-shadow:0 0 0 2px #0D0F11, 0 0 14px 2px rgba(255,255,255,.35)}
-.lights i:nth-child(1){animation:lamp .25s ease-out .35s both}.lights i:nth-child(2){animation:lamp .25s ease-out .5s both}.lights i:nth-child(3){animation:lamp .25s ease-out .65s both}
-@keyframes lamp{from{background:#2A3036;box-shadow:0 0 0 2px #0D0F11}}
 
 /* primary action */
 .cta{position:absolute;left:16px;right:16px;bottom:80px;height:52px;border-radius:var(--r-grip);border:0;
@@ -195,10 +179,6 @@ body{margin:0}
 .sxr .x{font:600 26px var(--cond);color:var(--dim);padding-bottom:12px}
 .sxr .input{height:64px;font:800 34px var(--cond);text-align:center;font-variant-numeric:tabular-nums}
 .refs{display:flex;gap:16px;margin:4px 0 20px;font:500 14px var(--cond);color:var(--muted)} .refs b{color:var(--ink)}
-.platemath{padding:14px 16px;margin-bottom:20px}
-.platemath h2{font:700 15px var(--cond);color:var(--muted);letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between}
-.platemath h2 span{text-transform:none;letter-spacing:0;color:var(--ink);font-weight:600}
-.platemath svg{display:block;width:100%;height:auto;margin-top:8px}
 .save{width:100%;height:60px;font-size:21px}
 .log-side{display:none}
 
@@ -246,6 +226,7 @@ body{margin:0}
 .pf-id .nm{font:800 30px/1 var(--cond)}
 .pf-id .rank-name{font-size:30px;margin-top:6px}
 .pf-id .meta{font:400 13px var(--body);color:var(--dim);margin-top:6px}
+/* reserved: Profile muscle map + hex chart (not built yet) */
 .stage{margin:0 16px 32px;padding:16px 12px 10px;border-radius:var(--r-steel);
   background:radial-gradient(70% 50% at 50% 100%,rgba(255,255,255,.05),transparent 70%),linear-gradient(180deg,#161A1F,#0E1114);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.05),inset 0 -1px 0 #0A0C0E}
@@ -315,10 +296,8 @@ body{margin:0}
   .log-grid{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:48px;padding:32px 32px 0;align-items:start}
   .log{padding:0}
   .log-side{display:block}
-  .log-side .platemath{margin:0 0 28px}
   .log-side .sec-head{padding:0}
   .log-side .lane{padding-left:4px;padding-right:4px}
-  .log .platemath{display:none}
   .save{width:auto;min-width:320px}
 
   .lb{padding:32px 32px 0}
@@ -413,6 +392,7 @@ body{margin:0}
 .ep-sec .h-sec{margin-bottom:14px}
 .ep-id{display:grid;grid-template-columns:48px 1fr;gap:12px;align-items:center;margin-bottom:18px}
 .ep-id .el-badge{width:48px}.ep-id b{display:block;font:700 18px var(--cond)}.ep-id span{font-size:13px;color:var(--dim)}
+/* reserved: Edit Profile age/bodyweight/height/units (needs DB columns) */
 .ep-two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .suffix{position:relative;display:block}.suffix .input{padding-right:44px;font-variant-numeric:tabular-nums}
 .suffix i{position:absolute;right:14px;top:50%;transform:translateY(-50%);font:600 15px var(--cond);color:var(--muted);font-style:normal}
