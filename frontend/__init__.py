@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from urllib.parse import urlsplit
 
-from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, current_app, flash, g, redirect, render_template, request, url_for
 from flask_login import LoginManager, current_user, login_required, login_user, logout_user
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
@@ -17,6 +17,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from database import get_leaderboard, get_rank_summary, refresh_user_rank
 from models import Exercise, LiftLog, User, db
+
+from .rank_display import rank_slug
 
 bp = Blueprint("frontend", __name__, template_folder="templates")
 
@@ -31,6 +33,29 @@ EMAIL_TAKEN = "An account with that email already exists."
 def format_lb(value):
     # for showing weights in templates. {{ total|lb }} makes 1250.0 -> "1,250" and leaves 157.5 as "157.5"
     return f"{value:,.1f}".removesuffix(".0")
+
+
+# {{ "Gold II"|rank_slug }} -> "gold-2", the badge file name in static/badges
+bp.app_template_filter("rank_slug")(rank_slug)
+
+
+def rank_summary(user_id):
+    """get_rank_summary, but only run once per request (the header and the page both need it)."""
+    cache = g.setdefault("rank_summaries", {})
+    if user_id not in cache:
+        cache[user_id] = get_rank_summary(user_id)
+    return cache[user_id]
+
+
+@bp.app_context_processor
+def inject_nav():
+    # has_route lets base.html show menu links for pages that don't exist yet without crashing url_for
+    context = {"has_route": lambda endpoint: endpoint in current_app.view_functions, "nav_user": None}
+    if current_user.is_authenticated:
+        summary = rank_summary(current_user.user_id)
+        context["nav_user"] = {"username": current_user.username, "rank": summary["rank"],
+                               "total": summary["total"]}
+    return context
 
 
 @login_manager.user_loader
@@ -103,7 +128,7 @@ def dashboard():
         for lift in lifts
     ]
     return render_template("frontend/dashboard.html", user=user,
-                           rank=get_rank_summary(user.user_id), lifts=recent_lifts)
+                           rank=rank_summary(user.user_id), lifts=recent_lifts)
 
 
 @bp.route("/log", methods=["GET", "POST"])
@@ -130,7 +155,7 @@ def leaderboard():
 @login_required
 def profile():
     user = get_current_user()
-    return render_template("frontend/profile.html", user=user, rank=get_rank_summary(user.user_id))
+    return render_template("frontend/profile.html", user=user, rank=rank_summary(user.user_id))
 
 
 def normalize_email(email):

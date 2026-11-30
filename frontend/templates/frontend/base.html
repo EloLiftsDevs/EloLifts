@@ -1,3 +1,4 @@
+{% import "frontend/_macros.html" as ui %}
 <!doctype html>
 <html lang="en">
 <head>
@@ -5,30 +6,77 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} · EloLifts</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/elolifts.css') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/favicon.svg') }}">
 </head>
-<body class="bg-light">
-  <nav class="navbar navbar-expand bg-white border-bottom mb-4">
-    <div class="container flex-wrap gap-2">
-      <a class="navbar-brand fw-bold" href="{{ url_for('frontend.dashboard') }}">EloLifts</a>
-      {% if not hide_nav %}
-      <ul class="navbar-nav flex-wrap">
-        {% for endpoint, label in [('frontend.dashboard', 'Dashboard'), ('frontend.log_lift', 'Log a lift'),
-                                   ('frontend.leaderboard', 'Leaderboard'), ('frontend.profile', 'Profile')] %}
-        <li class="nav-item">
-          <a class="nav-link{% if request.endpoint == endpoint %} active fw-semibold{% endif %}"
-             {% if request.endpoint == endpoint %}aria-current="page"{% endif %}
-             href="{{ url_for(endpoint) }}">{{ label }}</a>
-        </li>
+<body>
+{% set nav = [
+  ('frontend.dashboard', 'Rack', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 3.5v17M18 3.5v17M3.5 10h17"/><rect x="1.6" y="7" width="2.8" height="6" rx=".6" fill="currentColor" stroke="none"/><rect x="19.6" y="7" width="2.8" height="6" rx=".6" fill="currentColor" stroke="none"/><path d="M4 20.5h4M16 20.5h4"/></svg>'),
+  ('frontend.log_lift', 'Log', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M12 8v8M8 12h8"/></svg>'),
+  ('frontend.leaderboard', 'Board', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 20.5h19M9 20.5V7h6v13.5M3 20.5V12h6M15 20.5V14.5h6v6"/></svg>'),
+  ('frontend.profile', 'Profile', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4 20.5c1.2-3.8 4.3-5.5 8-5.5s6.8 1.7 8 5.5"/></svg>'),
+] %}
+{% set plus_icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>' %}
+{% set menu = [
+  ('frontend.profile', 'View profile', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="4"/><path d="M4 20.5c1.2-3.8 4.3-5.5 8-5.5s6.8 1.7 8 5.5"/></svg>'),
+  ('frontend.edit_profile', 'Edit profile', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>'),
+  ('frontend.friends', 'Friends', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.5"/><path d="M2.5 20c.9-3.2 3.4-4.8 6.5-4.8s5.6 1.6 6.5 4.8"/><circle cx="17" cy="8" r="2.8"/><path d="M17 13.4c2.4.2 4 1.6 4.6 4.1"/></svg>'),
+] %}
+<div class="app{% if hide_nav %} no-tabs{% endif %}">
+  {% if not hide_nav %}
+  <header class="appbar">
+    <a class="el-mark" href="{{ url_for('frontend.dashboard') }}"><img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="26" height="26">ELO LIFTS</a>
+    <nav class="topnav" aria-label="Main">
+      {% for endpoint, label, icon in nav %}
+      <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <a class="el-btn el-btn-primary nav-cta" href="{{ url_for('frontend.log_lift') }}">{{ plus_icon|safe }}Load the bar</a>
+    {% if nav_user %}
+    <details class="acct">
+      <summary class="who" aria-label="Account menu">
+        {{ ui.badge(nav_user.rank, 24) }}
+        <span>{{ nav_user.username }}</span>
+        <svg class="chev" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+      </summary>
+      <div class="acct-menu" role="menu">
+        <div class="acct-id">
+          {{ ui.badge(nav_user.rank, 40) }}
+          <div><b>{{ nav_user.username }}</b><span class="{{ ui.tier(nav_user.rank) }}">{{ nav_user.rank }}</span> · {{ nav_user.total|lb }} lb</div>
+        </div>
+        {% for endpoint, label, icon in menu %}
+        {# edit_profile and friends arrive in Phase 7; until then the item shows but goes nowhere #}
+        <a role="menuitem"{% if has_route(endpoint) %} href="{{ url_for(endpoint) }}"{% else %} aria-disabled="true"{% endif %}{% if request.endpoint == endpoint %} class="on"{% endif %}>{{ icon|safe }}{{ label }}</a>
         {% endfor %}
-      </ul>
-      <a class="btn btn-outline-secondary btn-sm ms-auto" href="{{ url_for('frontend.logout') }}">Log out</a>
-      {% endif %}
-    </div>
-  </nav>
-  <main class="container pb-5">
-    {% for flashed in get_flashed_messages() %}<div class="alert alert-info">{{ flashed }}</div>{% endfor %}
-    {% if message %}<div class="alert alert-info">{{ message }}</div>{% endif %}
+        <hr>
+        <a role="menuitem" href="{{ url_for('frontend.logout') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg>Log out</a>
+      </div>
+    </details>
+    {% endif %}
+  </header>
+  {% endif %}
+
+  <main>
+    {% for category, flashed in get_flashed_messages(with_categories=true) %}
+    <div class="el-flash{% if category == 'error' %} error{% endif %}" role="status">{{ flashed }}</div>
+    {% endfor %}
+    {# routes only set `message` alongside a 4xx/5xx status, so it's an error unless a route passes status < 400 #}
+    {% if message %}
+    <div class="el-flash{% if (status|default(400)) >= 400 %} error{% endif %}" role="alert">{{ message }}</div>
+    {% endif %}
     {% block content %}{% endblock %}
   </main>
+
+  {% if not hide_nav %}
+  {% block cta %}
+  <a class="el-btn el-btn-primary cta" href="{{ url_for('frontend.log_lift') }}">{{ plus_icon|safe }}Load the bar</a>
+  {% endblock %}
+  <nav class="tabbar" aria-label="Main">
+    {% for endpoint, label, icon in nav %}
+    <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ icon|safe }}{{ label }}</a>
+    {% endfor %}
+  </nav>
+  {% endif %}
+</div>
 </body>
 </html>

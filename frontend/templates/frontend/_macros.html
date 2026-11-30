@@ -1,0 +1,31 @@
+{# Draft building blocks. Import with: {% import "frontend/_macros.html" as ui %} #}
+
+{# rank badge image, e.g. badge("Gold II", 24) -> static/badges/gold-2.svg #}
+{% macro badge(rank_name, size) -%}
+<img class="el-badge" src="{{ url_for('static', filename='badges/' ~ (rank_name|rank_slug) ~ '.svg') }}" alt="{{ rank_name }}" width="{{ size }}">
+{%- endmacro %}
+
+{# colour class for a rank's name, e.g. "Gold II" -> "c-gold", "Platinum I" -> "c-plat" #}
+{% macro tier(rank_name) -%}
+{%- set t = rank_name.split()[0]|lower -%}
+c-{{ {'platinum': 'plat'}.get(t, t) }}
+{%- endmacro %}
+
+{# result chip. kind: pr | up | eq | dn #}
+{% macro chip(kind, text) -%}
+<span class="chip {{ kind }}">{{ text }}</span>
+{%- endmacro %}
+
+{# one Lift Log row. row needs exercise_name, weight_lb, sets, reps, when; row.chip is an optional (kind, text) pair #}
+{% macro lane(row) -%}
+<li class="lane">
+  <div>
+    <div class="ex">{{ row.exercise_name }}</div>
+    <div class="when">{% if row.chip %}{{ chip(row.chip[0], row.chip[1]) }}{% endif %}{{ row.when }}</div>
+  </div>
+  <div class="stack-r">
+    <div class="wt">{{ row.weight_lb|lb }}<small>lb</small></div>
+    <div class="sr">{{ row.sets or 1 }} × {{ row.reps }}</div>
+  </div>
+</li>
+{%- endmacro %}
