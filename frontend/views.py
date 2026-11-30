@@ -6,9 +6,13 @@ from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy import func
+from sqlalchemy.orm import joinedload
 
+from database import get_best_lift
 from models import Exercise, LiftLog, db
-from ranking import COUNTED_STATUSES, estimate_1rm
+from ranking import COUNTED_STATUSES, RANK_THRESHOLDS, RANKED_EXERCISES, estimate_1rm
+
+from .rank_display import lift_rank, rank_slug
 
 QUICK_PICKS_NEW = [(Decimal(45), "Bar"), (Decimal(95), ""), (Decimal(135), "1 plate"), (Decimal(185), "")]
 QUICK_PICK_STEPS = [(Decimal(-5), "−5"), (Decimal(0), "Last"), (Decimal(5), "+5"), (Decimal(10), "+10")]
@@ -17,7 +21,7 @@ QUICK_PICK_STEPS = [(Decimal(-5), "−5"), (Decimal(0), "Last"), (Decimal(5), "+
 # ---------- dates ----------
 
 def to_local(dt):
-    # logged_at is stored as naive UTC (same conversion as format_date in __init__.py)
+    # logged_at is stored as naive UTC, so convert it to the server's local time for display
     return dt.replace(tzinfo=timezone.utc).astimezone()
 
 
@@ -76,7 +80,8 @@ def result_chips(lifts):
         if ex not in previous:
             chips[lift.log_id] = None
         elif e1rm > best_e1rm[ex]:
-            chips[lift.log_id] = ("pr", "PR")
+            # third item: how much the e1RM went up, for the "PR +N lb" chip on the Last lift card
+            chips[lift.log_id] = ("pr", "PR", e1rm - best_e1rm[ex])
         else:
             diff = Decimal(lift.weight_lb) - Decimal(previous[ex].weight_lb)
             chips[lift.log_id] = ("eq", "Matched") if diff == 0 else ("up" if diff > 0 else "dn", signed_lb(diff))
@@ -147,3 +152,77 @@ def log_page(user_id, wanted_exercise_id=None):
         history=[lane_row(lift, chips[lift.log_id], selected.exercise_name) for lift in reversed(lifts[-5:])],
     )
     return page
+
+
+# ---------- Dashboard ----------
+
+def hero(summary):
+    """The rank block: rank, badge slug, total, progress, and the floors either side for the scale labels."""
+    floors = dict(RANK_THRESHOLDS)
+    return {
+        "rank": summary["rank"],
+        "slug": rank_slug(summary["rank"]),
+        "total": summary["total"],
+        "next_rank": summary["next_rank"],
+        "lb_to_next": summary["lb_to_next"],
+        "progress_pct": max(0, min(100, summary["progress_pct"])),
+        "floor": floors[summary["rank"]],
+        "next_floor": floors.get(summary["next_rank"]),
+    }
+
+
+def rack_cards(user_id):
+    """One card per Big 3 lift: best set, e1RM and that lift's own rank, or None for 'No lift yet'."""
+    ids = {ex.exercise_name: ex.exercise_id
+           for ex in Exercise.query.filter(Exercise.exercise_name.in_(RANKED_EXERCISES))}
+    cards = []
+    for name in RANKED_EXERCISES:
+        best = get_best_lift(user_id, ids[name]) if name in ids else None
+        card = {"exercise_name": name, "exercise_id": ids.get(name), "best": None}
+        if best is not None:
+            e1rm = estimate_1rm(best.weight_lb, best.reps)
+            card["best"] = {"weight_lb": best.weight_lb, "sets": best.sets or 1, "reps": best.reps,
+                            "e1rm": e1rm, "rank": lift_rank(name, e1rm)}
+        cards.append(card)
+    return cards
+
+
+def lift_log(user_id, limit):
+    """The newest `limit` counted lifts as lane rows, each with its chip against earlier sets of that exercise."""
+    lifts = (LiftLog.query.options(joinedload(LiftLog.exercise))
+             .filter(LiftLog.user_id == user_id, LiftLog.review_status.in_(COUNTED_STATUSES))
+             .order_by(LiftLog.logged_at, LiftLog.log_id).all())
+    chips = result_chips(lifts)
+    return [lane_row(lift, chips[lift.log_id]) for lift in reversed(lifts[-limit:])] if limit else []
+
+
+def week_start(now=None):
+    """Local midnight on this week's Monday, as naive UTC to compare with logged_at."""
+    now = now or datetime.now().astimezone()
+    monday = (now - timedelta(days=now.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
+    return monday.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+def short_lb(total):
+    """lb moved: 31,240 -> ('31.2', 'k'); under 10,000 stays whole, e.g. ('8,450', '')."""
+    if total > 10000:
+        return f"{total / 1000:.1f}".removesuffix(".0"), "k"
+    return f"{total:,.0f}", ""
+
+
+def stats(user_id, now=None):
+    """PRs in the last 30 days, sessions this week (distinct local days since Monday), lb moved this week."""
+    now = now or datetime.now().astimezone()
+    lifts = (LiftLog.query
+             .filter(LiftLog.user_id == user_id, LiftLog.review_status.in_(COUNTED_STATUSES))
+             .order_by(LiftLog.logged_at, LiftLog.log_id).all())
+    chips = result_chips(lifts)
+    month_ago = (now - timedelta(days=30)).astimezone(timezone.utc).replace(tzinfo=None)
+    monday = week_start(now)
+    this_week = [lift for lift in lifts if lift.logged_at >= monday]
+    moved = sum((Decimal(lift.weight_lb) * lift.reps * (lift.sets or 1) for lift in this_week), Decimal(0))
+    return {
+        "prs_30d": sum(1 for lift in lifts if lift.logged_at >= month_ago and (chips[lift.log_id] or ("",))[0] == "pr"),
+        "sessions_week": len({to_local(lift.logged_at).date() for lift in this_week}),
+        "moved_week": short_lb(moved),
+    }

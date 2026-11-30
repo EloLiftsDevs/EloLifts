@@ -104,7 +104,7 @@ body{margin:0}
 .el-badge{display:block;height:auto}
 
 /* knurled grip on the unfilled part of the bar */
-.track.knurled{background:repeating-linear-gradient(45deg,#2B323A 0 1px,transparent 1px 3.5px),repeating-linear-gradient(-45deg,#2B323A 0 1px,transparent 1px 3.5px),#0C0E10}
+.track.knurled{background:#2B323A}
 /* Elo Lifts Draft D · round 2 — app shell + pages. Phone first; desktop via container query
    (in production swap @container for @media (min-width: 900px)). */
 

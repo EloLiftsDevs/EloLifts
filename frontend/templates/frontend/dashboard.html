@@ -1,41 +1,98 @@
 {% extends "frontend/base.html" %}
+{% import "frontend/_macros.html" as ui %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<h1 class="h3 mb-4">Welcome back, {{ user.username }}</h1>
-
-<div class="card mb-4">
-  <div class="card-body">
-    <p class="text-secondary mb-1">Overall rank</p>
-    <p class="h2 mb-2">{{ rank.rank }} <span class="badge text-bg-secondary fs-6 align-middle">#{{ rank.position }}</span></p>
-    <p class="mb-2">Big 3 total: <strong>{{ rank.total|lb }} lb</strong></p>
-    {% if rank.next_rank %}
-    <div class="progress mb-1" role="progressbar" aria-label="Progress to {{ rank.next_rank }}"
-         aria-valuenow="{{ rank.progress_pct }}" aria-valuemin="0" aria-valuemax="100">
-      <div class="progress-bar" style="width: {{ rank.progress_pct }}%"></div>
+<div class="dash">
+  <div class="d-col">
+    <div class="d-panel">
+      <section class="d-hero" aria-label="Your rank">
+        {{ ui.badge(hero.rank, 148) }}
+        <h1 class="rank-name {{ ui.tier(hero.rank) }}">{{ hero.rank }}</h1>
+        {% if hero.next_rank %}
+        <p class="elo"><b>{{ hero.total|lb }} lb</b> Big 3 total · <b>{{ hero.lb_to_next|lb }} lb</b> to {{ hero.next_rank }}</p>
+        <div class="d-prog">
+          <div class="track knurled" role="progressbar" aria-label="Progress to {{ hero.next_rank }}"
+               aria-valuenow="{{ hero.progress_pct }}" aria-valuemin="0" aria-valuemax="100"><i style="--p:{{ hero.progress_pct }}%"></i></div>
+          <div class="d-scale"><span>{{ hero.rank }} · {{ hero.floor|lb }}</span><span>{{ hero.next_rank }} · {{ hero.next_floor|lb }}</span></div>
+        </div>
+        {% else %}
+        <p class="elo"><b>{{ hero.total|lb }} lb</b> Big 3 total · top of the ladder</p>
+        {% endif %}
+      </section>
+      <section class="stats" aria-label="This month">
+        <div class="stat"><b>{{ stats.prs_30d }}</b><span>PRs · 30 days</span></div>
+        <div class="stat"><b>{{ stats.sessions_week }}</b><span>Sessions · week</span></div>
+        <div class="stat"><b>{{ stats.moved_week[0] }}{% if stats.moved_week[1] %}<small>{{ stats.moved_week[1] }}</small>{% endif %}</b><span>lb moved · week</span></div>
+      </section>
     </div>
-    <small class="text-secondary">{{ rank.progress_pct }}% of the way to {{ rank.next_rank }} · {{ rank.lb_to_next|lb }} lb to go</small>
-    {% else %}
-    <small class="text-secondary">Top rank reached.</small>
+  </div>
+
+  <div class="d-col">
+    {% if last_lift %}
+    <section class="last steel" aria-label="Last lift">
+      <h2>Last lift <span>{{ last_lift.when }}</span></h2>
+      <div>
+        <div class="ex">{{ last_lift.exercise_name }}</div>
+        {% set chip = last_lift.chip %}
+        {% if chip and chip[0] == 'pr' %}{{ ui.chip('pr', 'PR +' ~ (chip[2]|lb) ~ ' lb') }}
+        {% elif chip %}{{ ui.chip(chip[0], chip[1]) }}{% endif %}
+      </div>
+      <div class="stack-r">
+        <div class="wt">{{ last_lift.weight_lb|lb }}<small>lb</small></div>
+        <div class="sr">{{ last_lift.sets }} × {{ last_lift.reps }}</div>
+      </div>
+    </section>
     {% endif %}
+
+    <section class="rack" aria-labelledby="rack-h">
+      <div class="sec-head"><h2 class="h-sec" id="rack-h">The Rack</h2><a href="{{ url_for('frontend.profile') }}">All lifts</a></div>
+      <div class="rank-cards">
+        {% for card in cards %}
+        <a class="rcard" href="{{ url_for('frontend.log_lift', exercise_id=card.exercise_id) if card.exercise_id else url_for('frontend.log_lift') }}">
+          {% if card.best %}
+          <span class="rc-top">
+            {{ ui.badge(card.best.rank, 38) }}
+            <span><b class="ex">{{ card.exercise_name }}</b><span class="rk {{ ui.tier(card.best.rank) }}">{{ card.best.rank }}</span></span>
+          </span>
+          <span class="rc-pr">
+            <span class="lbl">PR</span>
+            <span class="stack-r"><span class="wt">{{ card.best.weight_lb|lb }}<small>lb</small></span><span class="sr">{{ card.best.sets }} × {{ card.best.reps }}</span></span>
+          </span>
+          <span class="e1">Est. 1RM <b>{{ card.best.e1rm|round|lb }} lb</b></span>
+          {% else %}
+          <span class="rc-top">
+            <span aria-hidden="true"></span>
+            <span><b class="ex">{{ card.exercise_name }}</b><span class="rk">No lift yet</span></span>
+          </span>
+          <span class="rc-pr">
+            <span class="lbl">PR</span>
+            <span class="stack-r"><span class="wt">—</span><span class="sr">Log a set</span></span>
+          </span>
+          <span class="e1">Est. 1RM <b>—</b></span>
+          {% endif %}
+        </a>
+        {% endfor %}
+      </div>
+
+      <div class="sub-head"><h3>Lift Log</h3></div>
+      {% if log %}
+      <ul class="lanes">
+        {% for row in log %}{{ ui.lane(row) }}{% endfor %}
+      </ul>
+      {% elif last_lift %}
+      <p class="el-empty">Your earlier lifts show up here. <a href="{{ url_for('frontend.log_lift') }}">Log another</a></p>
+      {% else %}
+      <p class="el-empty">No lifts yet. <a href="{{ url_for('frontend.log_lift') }}">Log your first lift</a> to get placed.</p>
+      {% endif %}
+    </section>
+
+    <div class="sec-head" style="margin-top:32px"><h2 class="h-sec">On the board</h2><a href="{{ url_for('frontend.leaderboard') }}">Leaderboard</a></div>
+    <ul class="lanes spots">
+      <li class="lane">
+        <div><div class="ex">Big 3 board</div><div class="when">of {{ board.lifters }} lifter{{ 's' if board.lifters != 1 }}</div></div>
+        <div class="stack-r"><div class="wt">#{{ board.position }}</div><div class="sr">{{ board.total|lb }} lb total</div></div>
+      </li>
+    </ul>
   </div>
 </div>
-
-<div class="d-flex justify-content-between align-items-center mb-2">
-  <h2 class="h5 mb-0">Recent lifts</h2>
-  <a class="btn btn-primary" href="{{ url_for('frontend.log_lift') }}">Log a lift</a>
-</div>
-{% if lifts %}
-<div class="table-responsive">
-  <table class="table bg-white">
-    <thead><tr><th>Date</th><th>Exercise</th><th>Weight</th><th>Reps</th></tr></thead>
-    <tbody>
-      {% for lift in lifts %}
-      <tr><td>{{ lift.logged_at }}</td><td>{{ lift.exercise_name }}</td><td>{{ lift.weight_lb }} lb</td><td>{{ lift.reps }}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% else %}
-<p class="text-secondary">No lifts yet. Log your first one!</p>
-{% endif %}
 {% endblock %}

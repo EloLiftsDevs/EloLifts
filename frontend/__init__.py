@@ -12,7 +12,6 @@ from flask import Blueprint, current_app, flash, g, redirect, render_template, r
 from flask_login import LoginManager, current_user, login_required, login_user, logout_user
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-from sqlalchemy.orm import joinedload
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database import get_leaderboard, get_rank_summary, refresh_user_rank
@@ -116,20 +115,12 @@ def logout():
 @login_required
 def dashboard():
     user = get_current_user()
-    lifts = (
-        LiftLog.query.options(joinedload(LiftLog.exercise))
-        .filter_by(user_id=user.user_id)
-        .order_by(LiftLog.logged_at.desc(), LiftLog.log_id.desc())
-        .limit(10)
-        .all()
-    )
-    recent_lifts = [
-        {"logged_at": format_date(lift.logged_at), "exercise_name": lift.exercise.exercise_name,
-         "weight_lb": lift.weight_lb, "reps": lift.reps}
-        for lift in lifts
-    ]
-    return render_template("frontend/dashboard.html", user=user,
-                           rank=rank_summary(user.user_id), lifts=recent_lifts)
+    summary = rank_summary(user.user_id)
+    log = views.lift_log(user.user_id, 5)  # newest one is the "Last lift" card, the next 4 the Lift Log
+    return render_template("frontend/dashboard.html", hero=views.hero(summary), stats=views.stats(user.user_id),
+                           last_lift=log[0] if log else None, log=log[1:], cards=views.rack_cards(user.user_id),
+                           board={"position": summary["position"], "lifters": len(get_leaderboard()),
+                                  "total": summary["total"]})
 
 
 @bp.route("/log", methods=["GET", "POST"])
@@ -274,9 +265,3 @@ def save_lift(user, form):
         db.session.rollback()
         current_app.logger.exception("Lift saved but rank update failed for user %s", user.user_id)
     return None, None
-
-
-def format_date(logged_at):
-    #logged_at is UTC so convert it to the server's local time for display
-    local = logged_at.replace(tzinfo=timezone.utc).astimezone()
-    return f"{local:%b} {local.day}"
