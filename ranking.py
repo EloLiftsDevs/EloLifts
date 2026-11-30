@@ -16,12 +16,14 @@ MAX_REPS_FOR_ESTIMATE = 10
 
 # (rank, min big 3 total in lb), lowest to highest
 RANK_THRESHOLDS = [
-    ("Bronze", 0),
-    ("Silver", 500),
-    ("Gold", 750),
-    ("Platinum", 1000),
-    ("Diamond", 1250),
-    ("Elite", 1500),
+    ("Iron I", 0), ("Iron II", 115), ("Iron III", 235),
+    ("Bronze I", 350), ("Bronze II", 410), ("Bronze III", 465),
+    ("Silver I", 525), ("Silver II", 585), ("Silver III", 640),
+    ("Gold I", 700), ("Gold II", 760), ("Gold III", 815),
+    ("Platinum I", 875), ("Platinum II", 935), ("Platinum III", 990),
+    ("Diamond I", 1050), ("Diamond II", 1115), ("Diamond III", 1185),
+    ("Elite I", 1250), ("Elite II", 1335), ("Elite III", 1415),
+    ("Olympian", 1500),
 ]
 
 

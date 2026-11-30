@@ -45,6 +45,9 @@ nothing is lost when the app stops.
   and case-insensitive. Passwords are stored hashed. Every page except log in and sign up
   requires being logged in, and lifts are saved to the logged-in user.
 - Rank comes from the **Big 3 total**: the best estimated one-rep max (Epley formula,
-  reps capped at 10) in Back Squat, Bench Press and Deadlift added together. Bronze under
-  500 lb, Silver 500, Gold 750, Platinum 1,000, Diamond 1,250, Elite 1,500+. Other
-  exercises can be logged but don't affect rank. The rules and thresholds are in `ranking.py`.
+  reps capped at 10) in Back Squat, Bench Press and Deadlift added together. There are 22
+  ranks: Iron, Bronze, Silver, Gold, Platinum, Diamond and Elite, each with tiers I–III,
+  then Olympian at the top. Iron I starts at 0 lb, Bronze I at 350, Silver I 525, Gold I 700,
+  Platinum I 875, Diamond I 1,050, Elite I 1,250 and Olympian 1,500+. Each Big 3 lift also
+  shows its own rank (display only; it doesn't change the total). Other exercises can be
+  logged but don't affect rank. The rules and thresholds are in `ranking.py`.
