@@ -1,0 +1,77 @@
+{% extends "frontend/base.html" %}
+{% import "frontend/_macros.html" as ui %}
+{% block title %}Friends{% endblock %}
+{% block content %}
+{% set plus_icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="square" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>' %}
+{% set check_icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' %}
+{% set x_icon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>' %}
+<div class="fr">
+  <div class="fr-col">
+    <h1 class="h-page">Friends</h1>
+    <p class="hint fr-lede">Add lifters to put them on your Friends board. They don't need to accept.</p>
+    <form class="fr-search" method="get" action="{{ url_for('frontend.friends') }}" role="search">
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+        <span style="position:absolute;left:-9999px">Search by username</span>
+        <input class="input" type="search" name="q" value="{{ q }}" placeholder="Search by username">
+      </label>
+    </form>
+
+    {% if q %}
+    <section aria-label="Search results">
+      <div class="sub-head"><h3>Results for “{{ q }}”</h3></div>
+      {% if page.results %}
+      <ul class="fr-list">
+        {% for r in page.results %}
+        <li class="fr-row">
+          {{ ui.badge(r.rank, 40) }}
+          <div class="fr-id"><b>{{ r.username }}</b><span class="{{ ui.tier(r.rank) }}">{{ r.rank }}</span> · {{ r.total|lb }} lb</div>
+          <form method="post" action="{{ url_for('frontend.remove_friend' if r.added else 'frontend.add_friend') }}">
+            <input type="hidden" name="member_id" value="{{ r.user_id }}">
+            <input type="hidden" name="q" value="{{ q }}">
+            {% if r.added %}
+            <button class="fr-btn added" type="submit" aria-label="Remove {{ r.username }} from friends">{{ check_icon|safe }}Added</button>
+            {% else %}
+            <button class="fr-btn" type="submit" aria-label="Add {{ r.username }} to friends">{{ plus_icon|safe }}Add</button>
+            {% endif %}
+          </form>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="el-empty" style="padding-left:0">No lifters match “{{ q }}”.</p>
+      {% endif %}
+    </section>
+    {% elif not page.friends %}
+    <div class="fr-empty">
+      {{ ui.badge(nav_user.rank, 64) }}
+      <h2>No one on your Friends board yet</h2>
+      <p>Search for your training partners by username. Once you add them, the leaderboard's Friends tab shows just you and them.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if page.friends %}
+  <div class="fr-col">
+    <div class="sec-head">
+      <h2 class="h-sec">Your friends <span class="cnt">{{ page.friends|length }}</span></h2>
+      <a href="{{ url_for('frontend.leaderboard', scope='friends') }}">Friends board</a>
+    </div>
+    <ul class="fr-list">
+      {% for f in page.friends %}
+      <li class="fr-row">
+        {{ ui.badge(f.rank, 40) }}
+        <div class="fr-id"><b>{{ f.username }}</b><span class="{{ ui.tier(f.rank) }}">{{ f.rank }}</span> · {{ f.lifted }}</div>
+        <div class="stack-r"><div class="wt">{{ f.total|lb }}<small>lb</small></div></div>
+        <form method="post" action="{{ url_for('frontend.remove_friend') }}">
+          <input type="hidden" name="member_id" value="{{ f.user_id }}">
+          <input type="hidden" name="q" value="{{ q }}">
+          <button class="fr-x" type="submit" aria-label="Remove {{ f.username }}">{{ x_icon|safe }}</button>
+        </form>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

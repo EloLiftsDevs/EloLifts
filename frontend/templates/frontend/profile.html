@@ -1,23 +1,70 @@
 {% extends "frontend/base.html" %}
+{% import "frontend/_macros.html" as ui %}
 {% block title %}Profile{% endblock %}
 {% block content %}
-<h1 class="h3 mb-4">{{ user.username }}</h1>
-<div class="card mb-4">
-  <div class="card-body">
-    <p class="mb-1"><span class="text-secondary">Email:</span> {{ user.email }}</p>
-    <p class="mb-0"><span class="text-secondary">Overall rank:</span> {{ rank.rank }} (#{{ rank.position }})</p>
+<div class="pf">
+  <div>
+    <section class="pf-id">
+      {{ ui.badge(rank.rank, 96) }}
+      <div>
+        <h1 class="nm">{{ user.username }}</h1>
+        <p class="rank-name {{ ui.tier(rank.rank) }}">{{ rank.rank }}</p>
+        <p class="meta">{{ rank.total|lb }} lb Big 3 total ·
+          {% if page.lift_count %}{{ page.lift_count }} lift{{ 's' if page.lift_count != 1 }} since {{ page.since }}{% else %}no lifts yet{% endif %}</p>
+      </div>
+    </section>
+    <div class="el-slot" aria-label="Stat chart, coming soon"><b>Stat chart</b>Coming soon</div>
+  </div>
+
+  <div class="el-slot" aria-label="Muscle map, coming soon"><b>Muscle map</b>Coming soon</div>
+
+  <div>
+    <div class="sec-head"><h2 class="h-sec">Lift ranks</h2></div>
+    <div class="lift-ranks">
+      {% for lift in page.lift_ranks %}
+      <div class="lift-rank">
+        {% if lift.rank %}{{ ui.badge(lift.rank, 34) }}{% else %}<span aria-hidden="true"></span>{% endif %}
+        <div>
+          <div class="ex">{{ lift.exercise_name }}</div>
+          {% if lift.rank %}<div class="rk {{ ui.tier(lift.rank) }}">{{ lift.rank }}</div>{% else %}<div class="rk">No lift yet</div>{% endif %}
+        </div>
+        <div class="stack-r">
+          {% if lift.e1rm %}<div class="wt">{{ lift.e1rm|round|lb }}<small>lb</small></div><div class="sr">Est. 1RM</div>
+          {% else %}<div class="sr"><a href="{{ url_for('frontend.log_lift') }}">Log a set</a></div>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    {% if page.other_lifts %}
+    <div class="sec-head" style="margin-top:28px"><h2 class="h-sec">Other lifts</h2></div>
+    <div class="lift-ranks">
+      {% for lift in page.other_lifts %}
+      <div class="lift-rank">
+        <span aria-hidden="true"></span>
+        <div><div class="ex">{{ lift.exercise_name }}</div><div class="rk">Not ranked</div></div>
+        <div class="stack-r"><div class="wt">{{ lift.weight_lb|lb }}<small>lb</small></div><div class="sr">{{ lift.sets }} × {{ lift.reps }}</div></div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <section class="chalk" aria-label="PR board">
+      <h2>PR board <span>best sets</span></h2>
+      {% if page.pr_board %}
+      <ul>
+        {% for pr in page.pr_board %}
+        <li{% if pr.new %} class="new"{% endif %}>
+          <span class="e">{{ pr.exercise_name }}</span>
+          <span class="v">{{ pr.weight_lb|lb }} × {{ pr.reps }}</span>
+          <span class="d">{{ pr.day }}</span>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <ul><li><span class="e">No PRs yet. Your first set goes up here.</span></li></ul>
+      {% endif %}
+    </section>
   </div>
 </div>
-<h2 class="h5">Personal records</h2>
-<p class="text-secondary small">Best estimated one-rep max for each lift. These add up to your rank.</p>
-<ul class="list-group">
-  {% for item in rank.by_exercise %}
-  <li class="list-group-item d-flex justify-content-between">
-    <span>{{ item.exercise_name }}</span><span>{{ item.best_lb|lb }} lb</span>
-  </li>
-  {% endfor %}
-  <li class="list-group-item d-flex justify-content-between fw-semibold">
-    <span>Big 3 total</span><span>{{ rank.total|lb }} lb</span>
-  </li>
-</ul>
 {% endblock %}

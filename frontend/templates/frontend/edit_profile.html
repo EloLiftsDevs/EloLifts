@@ -1,0 +1,37 @@
+{% extends "frontend/base.html" %}
+{% import "frontend/_macros.html" as ui %}
+{% block title %}Edit profile{% endblock %}
+{% block content %}
+{# age, bodyweight, height and units are left out until the database has columns for them #}
+<div class="ep">
+  <div class="ep-head">
+    <a class="back" href="{{ url_for('frontend.profile') }}"><svg class="chev" viewBox="0 0 12 8" aria-hidden="true"><path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Profile</a>
+    <h1 class="h-page">Edit profile</h1>
+  </div>
+  <form class="ep-form" method="post" action="{{ url_for('frontend.edit_profile') }}">
+    <section class="ep-sec">
+      <h2 class="h-sec">You</h2>
+      <div class="ep-id">
+        {{ ui.badge(nav_user.rank, 48) }}
+        <div><b>{{ user.username }}</b><span>Your badge comes from your lifts and can't be edited.</span></div>
+      </div>
+      <label class="field"><span>Username</span>
+        <input class="input" name="username" value="{{ request.form.get('username', user.username) }}" autocomplete="username"
+               minlength="3" maxlength="30" required>
+        <p class="hint">Shown on the board. 3 to 30 characters.</p></label>
+    </section>
+    <section class="ep-sec">
+      <h2 class="h-sec">Password</h2>
+      <label class="field"><span>Current password</span>
+        <input class="input" type="password" name="current_password" autocomplete="current-password"></label>
+      <label class="field"><span>New password</span>
+        <input class="input" type="password" name="new_password" autocomplete="new-password" minlength="8">
+        <p class="hint">At least 8 characters. Leave blank to keep your current one.</p></label>
+    </section>
+    <div class="ep-actions">
+      <button class="el-btn el-btn-primary" type="submit">Save changes</button>
+      <a class="el-btn el-btn-ghost" href="{{ url_for('frontend.profile') }}">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

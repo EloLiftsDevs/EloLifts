@@ -8,9 +8,9 @@ from decimal import ROUND_HALF_UP, Decimal
 from sqlalchemy import func
 from sqlalchemy.orm import joinedload
 
-from database import get_best_lift, get_big3_bests, get_comparison_group, get_leaderboard
-from models import Exercise, LiftLog, db
-from ranking import COUNTED_STATUSES, RANK_THRESHOLDS, RANKED_EXERCISES, estimate_1rm
+from database import get_best_lift, get_big3_bests, get_comparison_group, get_leaderboard, search_users
+from models import Exercise, LiftLog, User, db
+from ranking import COUNTED_STATUSES, RANK_THRESHOLDS, RANKED_EXERCISES, estimate_1rm, rank_for_total
 
 from .rank_display import lift_rank, rank_slug
 
@@ -277,3 +277,77 @@ def board(me_id, scope="all", q="", top=10):
             items.append(("row", rows[i]))
             previous = i
     return {"podium": podium, "items": items, "no_friends": False}
+
+
+# ---------- Profile ----------
+
+def best_by_exercise(lifts):
+    """{exercise_id: best lift by e1RM}, latest date winning a tie."""
+    best = {}
+    for lift in lifts:
+        key = (estimate_1rm(lift.weight_lb, lift.reps), lift.logged_at)
+        if lift.exercise_id not in best or key > best[lift.exercise_id][0]:
+            best[lift.exercise_id] = (key, lift)
+    return {ex_id: lift for ex_id, (_, lift) in best.items()}
+
+
+def profile_page(user_id, now=None):
+    """Identity line, the Big 3 lift ranks, best sets of other lifts, and the PR board."""
+    now = now or datetime.now().astimezone()
+    lifts = (LiftLog.query.options(joinedload(LiftLog.exercise))
+             .filter(LiftLog.user_id == user_id, LiftLog.review_status.in_(COUNTED_STATUSES))
+             .order_by(LiftLog.logged_at, LiftLog.log_id).all())
+    best = best_by_exercise(lifts)
+    by_name = {lift.exercise.exercise_name: lift for lift in best.values()}
+
+    lift_ranks = []
+    for name in RANKED_EXERCISES:
+        lift = by_name.get(name)
+        e1rm = estimate_1rm(lift.weight_lb, lift.reps) if lift else None
+        lift_ranks.append({"exercise_name": name, "e1rm": e1rm, "rank": lift_rank(name, e1rm) if lift else None})
+
+    others = sorted((lift for name, lift in by_name.items() if name not in RANKED_EXERCISES),
+                    key=lambda lift: lift.exercise.exercise_name)
+    other_lifts = [{"exercise_name": lift.exercise.exercise_name, "weight_lb": lift.weight_lb,
+                    "sets": lift.sets or 1, "reps": lift.reps} for lift in others]
+
+    week_ago = (now - timedelta(days=7)).astimezone(timezone.utc).replace(tzinfo=None)
+    prs = sorted(best.values(), key=lambda lift: (lift.logged_at, lift.log_id), reverse=True)
+    pr_board = [{"exercise_name": lift.exercise.exercise_name, "weight_lb": lift.weight_lb, "reps": lift.reps,
+                 "day": day_label(lift.logged_at, now),
+                 "new": i == 0 and lift.logged_at >= week_ago}  # only the newest PR, and only if this week
+                for i, lift in enumerate(prs)]
+
+    return {"lift_count": len(lifts), "since": f"{to_local(lifts[0].logged_at):%b %Y}" if lifts else None,
+            "lift_ranks": lift_ranks, "other_lifts": other_lifts, "pr_board": pr_board}
+
+
+# ---------- Friends ----------
+
+def lifted_label(dt, now=None):
+    """'lifted today', 'lifted yesterday', 'lifted Sun', 'lifted Nov 26', or 'no lifts yet'."""
+    if dt is None:
+        return "no lifts yet"
+    day = day_label(dt, now)
+    return f"lifted {day.lower() if day in ('Today', 'Yesterday') else day}"
+
+
+def friends_page(me_id, q=""):
+    """Your friends (rank, total, last lifted) and, with q, search results marked added or not."""
+    friend_ids = {member.member_id for member in get_comparison_group(me_id)}
+    results = [user for user in search_users(q) if user.user_id != me_id] if q else []
+    friends = User.query.filter(User.user_id.in_(friend_ids)).all() if friend_ids else []
+
+    ids = friend_ids | {user.user_id for user in results}
+    bests = get_big3_bests(list(ids)) if ids else {}
+    last_lifted = dict(db.session.query(LiftLog.user_id, func.max(LiftLog.logged_at))
+                       .filter(LiftLog.user_id.in_(friend_ids)).group_by(LiftLog.user_id).all()) if friend_ids else {}
+
+    def card(user):
+        total = sum(bests[user.user_id].values())
+        return {"user_id": user.user_id, "username": user.username, "total": total,
+                "rank": rank_for_total(total)["rank"], "added": user.user_id in friend_ids,
+                "lifted": lifted_label(last_lifted.get(user.user_id))}
+
+    friend_cards = sorted((card(user) for user in friends), key=lambda c: (-c["total"], c["username"].lower()))
+    return {"friends": friend_cards, "results": [card(user) for user in results]}

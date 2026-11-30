@@ -14,7 +14,8 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database import get_leaderboard, get_rank_summary, refresh_user_rank
+from database import (add_comparison_member, get_comparison_group, get_leaderboard, get_rank_summary,
+                      refresh_user_rank, remove_comparison_member)
 from models import Exercise, LiftLog, User, db
 
 from . import views
@@ -156,7 +157,66 @@ def leaderboard():
 @login_required
 def profile():
     user = get_current_user()
-    return render_template("frontend/profile.html", user=user, rank=rank_summary(user.user_id))
+    return render_template("frontend/profile.html", user=user, rank=rank_summary(user.user_id),
+                           page=views.profile_page(user.user_id))
+
+
+@bp.route("/profile/edit", methods=["GET", "POST"])
+@login_required
+def edit_profile():
+    user = get_current_user()
+    message = None
+    status = 200
+    if request.method == "POST":
+        message, status = update_profile(user, request.form)
+        if message is None:
+            flash("Profile saved.")
+            return redirect(url_for("frontend.profile"))
+    return render_template("frontend/edit_profile.html", user=user, message=message), status
+
+
+@bp.route("/friends")
+@login_required
+def friends():
+    q = request.args.get("q", "").strip()
+    return render_template("frontend/friends.html", q=q, page=views.friends_page(get_current_user().user_id, q))
+
+
+@bp.route("/friends/add", methods=["POST"])
+@login_required
+def add_friend():
+    me = get_current_user()
+    member_id = request.form.get("member_id", type=int)
+    if member_id is None or db.session.get(User, member_id) is None:
+        flash("That lifter doesn't exist.", "error")
+    elif member_id == me.user_id:
+        flash("You're already on your own Friends board.", "error")
+    elif member_id not in {m.member_id for m in get_comparison_group(me.user_id)}:
+        try:
+            add_comparison_member(me.user_id, member_id)
+        except IntegrityError:
+            # added twice at once (double tap): the row is already there, which is what they wanted
+            db.session.rollback()
+        except SQLAlchemyError:
+            db.session.rollback()
+            current_app.logger.exception("Failed to add friend %s for user %s", member_id, me.user_id)
+            flash("Unable to add that lifter right now.", "error")
+    return redirect(url_for("frontend.friends", q=request.form.get("q", "").strip() or None))
+
+
+@bp.route("/friends/remove", methods=["POST"])
+@login_required
+def remove_friend():
+    me = get_current_user()
+    member_id = request.form.get("member_id", type=int)
+    if member_id is not None:
+        try:
+            remove_comparison_member(me.user_id, member_id)
+        except SQLAlchemyError:
+            db.session.rollback()
+            current_app.logger.exception("Failed to remove friend %s for user %s", member_id, me.user_id)
+            flash("Unable to remove that lifter right now.", "error")
+    return redirect(url_for("frontend.friends", q=request.form.get("q", "").strip() or None))
 
 
 def normalize_email(email):
@@ -200,6 +260,32 @@ def create_account(form):
         current_app.logger.exception("Failed to create account for %s", email)
         return None, "Unable to create your account right now.", 500
     return user, None, None
+
+
+def update_profile(user, form):
+    """Checks the edit profile form and saves it. Returns (None, None) or (error msg, status)."""
+    username = form.get("username", "").strip()
+    if not 3 <= len(username) <= 30:  # same rule as create_account
+        return "Username must be 3 to 30 characters.", 400
+
+    new_password = form.get("new_password", "")
+    if new_password:
+        current = form.get("current_password", "")
+        if not user.password_hash or not check_password_hash(user.password_hash, current):
+            return "Current password is incorrect.", 400
+        if len(new_password) < 8:
+            return "New password must be at least 8 characters.", 400
+
+    user.username = username
+    if new_password:
+        user.password_hash = generate_password_hash(new_password)
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Failed to update profile for user %s", user.user_id)
+        return "Unable to save your profile right now.", 500
+    return None, None
 
 
 def safe_next_url(target):
