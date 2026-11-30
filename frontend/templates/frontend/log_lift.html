@@ -1,28 +1,108 @@
 {% extends "frontend/base.html" %}
+{% import "frontend/_macros.html" as ui %}
 {% block title %}Log a lift{% endblock %}
+{% block cta %}{% endblock %}{# no floating "Load the bar" on the page it opens #}
 {% block content %}
-<div class="card mx-auto" style="max-width: 480px">
-  <div class="card-body p-4">
-    <h1 class="h3 mb-3">Log a lift</h1>
-    <form method="post">
-      <div class="mb-3">
-        <label for="exercise" class="form-label">Exercise</label>
-        <select id="exercise" name="exercise_id" class="form-select" required>
-          {% for ex in exercises %}<option value="{{ ex.exercise_id }}">{{ ex.exercise_name }}</option>{% endfor %}
-        </select>
+{% set ex = page.selected %}
+{% set name = ex.exercise_name if ex else "" %}
+{% macro day_word(day) %}{{ day|lower if day in ["Today", "Yesterday"] else day }}{% endmacro %}
+<div class="log-grid">
+  <form class="log" method="post" action="{{ url_for('frontend.log_lift') }}">
+    <h1 class="h-page">Load the bar</h1>
+
+    {# the selected exercise is the checked radio; the others are links that reload the page for that exercise,
+       so the weight buttons and last/PR below always match it (no JavaScript) #}
+    <fieldset class="picks">
+      <legend>Exercise</legend>
+      {% for pick in page.picks %}
+      {% if pick == ex %}
+      <label class="pick"><input type="radio" name="exercise_id" value="{{ pick.exercise_id }}" checked><span>{{ pick.exercise_name }}</span></label>
+      {% else %}
+      <a class="pick" href="{{ url_for('frontend.log_lift', exercise_id=pick.exercise_id) }}"><span>{{ pick.exercise_name }}</span></a>
+      {% endif %}
+      {% endfor %}
+    </fieldset>
+    {# this dropdown belongs to the small GET form below the grid, so Enter in a field still means Save #}
+    <div class="wother">
+      <select class="select" name="exercise_id_other" form="pick-other" aria-label="Other exercise">
+        <option value="">Other exercise…</option>
+        {% for other in page.exercises %}<option value="{{ other.exercise_id }}">{{ other.exercise_name }}</option>{% endfor %}
+      </select>
+      <button class="el-btn el-btn-ghost" type="submit" form="pick-other">Show</button>
+    </div>
+
+    <fieldset class="field wpick-set">
+      <legend>Weight</legend>
+      <div class="wpick">
+        {% for w in page.weights %}
+        {% set checked = (refill.get('weight_lb') == w.value) if refill.get('weight_lb') else w.default %}
+        <label>
+          <input type="radio" name="weight_lb" value="{{ w.value }}" aria-label="{{ w.value }} lb{{ ', ' ~ w.label if w.label }}"{% if checked %} checked{% endif %}>
+          <span><b>{{ w.value }}</b><i aria-hidden="true">{% if w.label %}{{ w.label }}{% else %}&nbsp;{% endif %}</i></span>
+        </label>
+        {% endfor %}
       </div>
-      <div class="row g-3 mb-3">
-        <div class="col-6">
-          <label for="weight" class="form-label">Weight (lb)</label>
-          <input id="weight" name="weight_lb" type="number" min="0.5" step="0.5" class="form-control" required>
-        </div>
-        <div class="col-6">
-          <label for="reps" class="form-label">Reps</label>
-          <input id="reps" name="reps" type="number" min="1" max="50" class="form-control" required>
+      <div class="wother">
+        <label class="wother-in">
+          <span>Other weight</span>
+          <input class="input" type="number" name="weight_other" step="0.5" min="0" inputmode="decimal" placeholder="e.g. 182.5"
+                 value="{{ refill.get('weight_other', '') }}">
+        </label>
+        <div class="seg seg-sm" role="radiogroup" aria-label="Unit for other weight">
+          {% for unit in ['lb', 'kg'] %}
+          <label><input type="radio" name="unit" value="{{ unit }}"{% if refill.get('unit', 'lb') == unit %} checked{% endif %}><span>{{ unit }}</span></label>
+          {% endfor %}
         </div>
       </div>
-      <button class="btn btn-primary w-100">Save lift</button>
-    </form>
-  </div>
+      <p class="hint">Buttons are in lb. A typed weight wins over the buttons.</p>
+    </fieldset>
+
+    <div class="sxr">
+      <label class="field"><span>Sets</span>
+        <input class="input" type="number" name="sets" value="{{ refill.get('sets', page.sets) }}" min="1" max="20" inputmode="numeric"></label>
+      <span class="x" aria-hidden="true">×</span>
+      <label class="field"><span>Reps</span>
+        <input class="input" type="number" name="reps" value="{{ refill.get('reps', page.reps) }}" min="1" inputmode="numeric" required></label>
+    </div>
+
+    <div class="refs">
+      {% if page.last %}
+      <span>Last <b>{{ page.last.weight_lb|lb }} lb · {{ page.last.sets }} × {{ page.last.reps }}</b> {{ day_word(page.last.day) }}</span>
+      <span>PR <b>{{ page.pr.weight_lb|lb }} lb · {{ page.pr.sets }} × {{ page.pr.reps }}</b></span>
+      {% elif ex %}
+      <span>No {{ name }} sets yet.</span>
+      {% endif %}
+    </div>
+
+    <button class="el-btn el-btn-primary save" type="submit">Save lift</button>
+  </form>
+
+  <aside class="log-side">
+    {% if ex %}
+    <section class="pr-card steel" aria-label="{{ name }} PR">
+      <h2>{{ name }} PR</h2>
+      {% if page.pr %}
+      <div class="pr-row">
+        <div class="stack-l">
+          <div class="wt">{{ page.pr.weight_lb|lb }}<small>lb</small></div>
+          <div class="sr">{{ page.pr.sets }} × {{ page.pr.reps }} · {{ page.pr.day }}</div>
+        </div>
+        <span class="pr-gap">Set <b>{{ day_word(page.pr.day) }}</b>. Try <b>{{ page.pr.next_try }}</b> next time</span>
+      </div>
+      {% else %}
+      <p class="el-empty">No {{ name }} PR yet. Your first set sets it.</p>
+      {% endif %}
+    </section>
+    <div class="sec-head"><h2 class="h-sec">{{ name }} history</h2></div>
+    {% if page.history %}
+    <ul class="lanes">
+      {% for row in page.history %}{{ ui.lane(row) }}{% endfor %}
+    </ul>
+    {% else %}
+    <p class="el-empty">Nothing logged for {{ name }} yet.</p>
+    {% endif %}
+    {% endif %}
+  </aside>
 </div>
+<form id="pick-other" method="get" action="{{ url_for('frontend.log_lift') }}"></form>
 {% endblock %}

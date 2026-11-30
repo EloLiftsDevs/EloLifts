@@ -18,6 +18,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from database import get_leaderboard, get_rank_summary, refresh_user_rank
 from models import Exercise, LiftLog, User, db
 
+from . import views
 from .rank_display import rank_slug
 
 bp = Blueprint("frontend", __name__, template_folder="templates")
@@ -141,8 +142,14 @@ def log_lift():
         message, status = save_lift(user, request.form)
         if message is None:
             return redirect(url_for("frontend.dashboard"))
-    exercises = Exercise.query.order_by(Exercise.exercise_name).all()
-    return render_template("frontend/log_lift.html", exercises=exercises, message=message), status
+    # which exercise the page is for: a chip link (?exercise_id=), the dropdown's "Show" button
+    # (?exercise_id_other=), or what was just posted if saving failed
+    source = request.form if request.method == "POST" else request.args
+    wanted = source.get("exercise_id_other", type=int) or source.get("exercise_id", type=int)
+    page = views.log_page(user.user_id, wanted)
+    # after a failed save, refill what they typed; on a fresh load use the exercise's last set
+    refill = request.form if request.method == "POST" else {}
+    return render_template("frontend/log_lift.html", page=page, refill=refill, message=message), status
 
 
 @bp.route("/leaderboard")
@@ -212,17 +219,32 @@ def safe_next_url(target):
 
 def save_lift(user, form):
     """Checks the log lift form and saves it. Returns (error msg, status), or (None, None) if it worked."""
-    # form field names match the lift_logs columns (exercise_id, weight_lb, reps)
-    exercise_id = form.get("exercise_id", type=int)
+    # exercise: the checked chip, or the "Other exercise" dropdown
+    exercise_id = form.get("exercise_id", type=int) or form.get("exercise_id_other", type=int)
     if exercise_id is None or db.session.get(Exercise, exercise_id) is None:
         return "Please choose an exercise from the list.", 400
 
+    # weight: a typed "Other weight" wins over the lb buttons, and may be in kg
     try:
-        weight = Decimal(form.get("weight_lb", ""))
+        typed = form.get("weight_other", "").strip()
+        if typed:
+            weight = Decimal(typed)
+            if form.get("unit") == "kg":
+                # nearest 0.5 lb (quantize(Decimal("0.5")) would round to 0.1, not halves)
+                weight = (weight * Decimal("2.20462") * 2).quantize(Decimal("1")) / 2
+        else:
+            weight = Decimal(form.get("weight_lb", ""))
     except InvalidOperation:
         return "Weight must be a positive number.", 400
     if not weight.is_finite() or weight <= 0 or weight > Decimal("999999.99"):
         return "Weight must be a positive number no greater than 999999.99.", 400
+
+    # blank sets means 1; a typed 0 or 21+ is an error rather than being quietly changed
+    sets = form.get("sets", type=int)
+    if sets is None and not form.get("sets", "").strip():
+        sets = 1
+    if sets is None or not 1 <= sets <= 20:
+        return "Sets must be a whole number from 1 to 20.", 400
 
     reps = form.get("reps", type=int)
     if reps is None or reps <= 0:
@@ -233,6 +255,7 @@ def save_lift(user, form):
         exercise_id=exercise_id,
         weight_lb=weight,
         reps=reps,
+        sets=sets,
         logged_at=datetime.now(timezone.utc).replace(tzinfo=None),
     )
     try:
