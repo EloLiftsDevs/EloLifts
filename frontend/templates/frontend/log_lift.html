@@ -10,8 +10,7 @@
   <form class="log" method="post" action="{{ url_for('frontend.log_lift') }}">
     <h1 class="h-page">Load the bar</h1>
 
-    {# the selected exercise is the checked radio; the others are links that reload the page for that exercise,
-       so the weight buttons and last/PR below always match it (no JavaScript) #}
+    {# other chips are links that reload the page, so the weight buttons always match the exercise #}
     <fieldset class="picks">
       <legend>Exercise</legend>
       {% for pick in page.picks %}
@@ -22,7 +21,7 @@
       {% endif %}
       {% endfor %}
     </fieldset>
-    {# this dropdown belongs to the small GET form below the grid, so Enter in a field still means Save #}
+    {# in the GET form below the grid, so Enter in a field still means Save #}
     <div class="wother">
       <select class="select" name="exercise_id_other" form="pick-other" aria-label="Other exercise">
         <option value="">Other exercise…</option>

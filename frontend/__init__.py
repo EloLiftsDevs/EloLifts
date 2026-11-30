@@ -1,4 +1,4 @@
-#Elo Lifts frontend pages (Sprint 1, basic version)
+#Elo Lifts frontend pages (Sprint 2, polished version)
 
 #users, exercises and lifts all come from the db (models.py)
 #rank = squat + bench + deadlift total, the rules are in ranking.py
@@ -36,12 +36,12 @@ def format_lb(value):
     return f"{value:,.1f}".removesuffix(".0")
 
 
-# {{ "Gold II"|rank_slug }} -> "gold-2", the badge file name in static/badges
+# {{ "Gold II"|rank_slug }} -> "gold-2" (badge file name in static/badges)
 bp.app_template_filter("rank_slug")(rank_slug)
 
 
 def rank_summary(user_id):
-    """get_rank_summary, but only run once per request (the header and the page both need it)."""
+    """get_rank_summary, cached for the request (the header and the page both need it)."""
     cache = g.setdefault("rank_summaries", {})
     if user_id not in cache:
         cache[user_id] = get_rank_summary(user_id)
@@ -50,8 +50,7 @@ def rank_summary(user_id):
 
 @bp.app_context_processor
 def inject_nav():
-    # has_route lets base.html show menu links for pages that don't exist yet without crashing url_for
-    context = {"has_route": lambda endpoint: endpoint in current_app.view_functions, "nav_user": None}
+    context = {"nav_user": None}
     if current_user.is_authenticated:
         summary = rank_summary(current_user.user_id)
         context["nav_user"] = {"username": current_user.username, "rank": summary["rank"],
@@ -134,12 +133,11 @@ def log_lift():
         message, status = save_lift(user, request.form)
         if message is None:
             return redirect(url_for("frontend.dashboard"))
-    # which exercise the page is for: a chip link (?exercise_id=), the dropdown's "Show" button
-    # (?exercise_id_other=), or what was just posted if saving failed
+    # exercise from a chip link, the dropdown's Show button, or the failed POST
     source = request.form if request.method == "POST" else request.args
     wanted = source.get("exercise_id_other", type=int) or source.get("exercise_id", type=int)
     page = views.log_page(user.user_id, wanted)
-    # after a failed save, refill what they typed; on a fresh load use the exercise's last set
+    # after a failed save, refill what they typed
     refill = request.form if request.method == "POST" else {}
     return render_template("frontend/log_lift.html", page=page, refill=refill, message=message), status
 
@@ -195,7 +193,7 @@ def add_friend():
         try:
             add_comparison_member(me.user_id, member_id)
         except IntegrityError:
-            # added twice at once (double tap): the row is already there, which is what they wanted
+            # double tap: the row is already there
             db.session.rollback()
         except SQLAlchemyError:
             db.session.rollback()
@@ -299,18 +297,18 @@ def safe_next_url(target):
 
 def save_lift(user, form):
     """Checks the log lift form and saves it. Returns (error msg, status), or (None, None) if it worked."""
-    # exercise: the checked chip, or the "Other exercise" dropdown
+    # the checked chip, or the "Other exercise" dropdown
     exercise_id = form.get("exercise_id", type=int) or form.get("exercise_id_other", type=int)
     if exercise_id is None or db.session.get(Exercise, exercise_id) is None:
         return "Please choose an exercise from the list.", 400
 
-    # weight: a typed "Other weight" wins over the lb buttons, and may be in kg
+    # a typed weight wins over the lb buttons, and may be in kg
     try:
         typed = form.get("weight_other", "").strip()
         if typed:
             weight = Decimal(typed)
             if form.get("unit") == "kg":
-                # nearest 0.5 lb (quantize(Decimal("0.5")) would round to 0.1, not halves)
+                # nearest 0.5 lb (quantize(Decimal("0.5")) would round to 0.1)
                 weight = (weight * Decimal("2.20462") * 2).quantize(Decimal("1")) / 2
         else:
             weight = Decimal(form.get("weight_lb", ""))
@@ -319,7 +317,7 @@ def save_lift(user, form):
     if not weight.is_finite() or weight <= 0 or weight > Decimal("999999.99"):
         return "Weight must be a positive number no greater than 999999.99.", 400
 
-    # blank sets means 1; a typed 0 or 21+ is an error rather than being quietly changed
+    # blank means 1; 0 or 21+ is an error, not quietly changed
     sets = form.get("sets", type=int)
     if sets is None and not form.get("sets", "").strip():
         sets = 1

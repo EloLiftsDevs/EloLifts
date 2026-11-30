@@ -1,4 +1,4 @@
-/* Elo Lifts Draft D — shared tokens. Drop-in alongside Bootstrap 5 (override its vars). */
+/* Elo Lifts Draft */
 @font-face{font-family:"Barlow Condensed";font-weight:500;src:url(../fonts/barlow-condensed-latin-500-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Barlow Condensed";font-weight:600;src:url(../fonts/barlow-condensed-latin-600-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Barlow Condensed";font-weight:700;src:url(../fonts/barlow-condensed-latin-700-normal.woff2) format("woff2");font-display:swap}
@@ -27,7 +27,7 @@ body{margin:0}
 .el-badge .plate{animation:plate-on .55s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(var(--i)*70ms + 120ms)}
 @keyframes plate-on{from{transform:translateX(calc(var(--dir)*16px));opacity:0}}
 @media (prefers-reduced-motion:reduce){.el-badge .plate{animation:none}}
-/* Elo Lifts Draft D — shared components (both directions) */
+/* Elo Lifts Draft D - shared components (both directions) */
 
 /* phone screen frame used only on the comp boards */
 .screen{width:390px;min-height:844px;background:var(--iron);position:relative;overflow:hidden;display:flex;flex-direction:column;
@@ -42,16 +42,16 @@ body{margin:0}
 .appbar .who{font:600 15px var(--cond);color:var(--muted);letter-spacing:.02em;display:flex;align-items:center;gap:8px}
 .appbar .who .el-badge{width:22px}
 
-/* machined steel panel: cut corners at 2px, top highlight, dark lower edge — no drop shadow */
+/* machined steel panel: cut corners at 2px, top highlight, dark lower edge */
 .steel{background:linear-gradient(180deg,#202630,#1B2026 40%);border-radius:var(--r-steel);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.07), 0 1px 0 #0A0C0E}
 
-/* section head: heading + quiet link, no eyebrow */
+/* section head: heading + quiet link */
 .sec-head{display:flex;align-items:baseline;justify-content:space-between;padding:0 16px;margin:0 0 8px}
 .sec-head h2{font:700 24px/1.1 var(--cond);letter-spacing:.01em;margin:0}
 .sec-head a{font:600 15px var(--cond);color:var(--teal);text-decoration:none;letter-spacing:.02em;padding:12px 0 12px 12px}
 
-/* knurled divider: the one place knurling lives */
+/* knurled divider */
 .knurl{height:8px;margin:0 16px;border-radius:1px;opacity:.55;
   background:repeating-linear-gradient(45deg,#3A434C 0 1px,transparent 1px 4px),repeating-linear-gradient(-45deg,#3A434C 0 1px,transparent 1px 4px),#171B20}
 
@@ -79,14 +79,14 @@ body{margin:0}
 .chip.eq{background:#232A31;color:var(--muted)}
 .chip.dn{background:transparent;color:var(--dim);box-shadow:inset 0 0 0 1px #2E363E}
 
-/* judges' lights: lit bulbs are light sources, the one exception to "no glow" */
+/* judges lights */
 .lights{display:flex;gap:8px}
 .lights i{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#E6E9EA 55%,#B9BEC2);
   box-shadow:0 0 0 2px #0D0F11, 0 0 14px 2px rgba(255,255,255,.35)}
 .lights i:nth-child(1){animation:lamp .25s ease-out .35s both}.lights i:nth-child(2){animation:lamp .25s ease-out .5s both}.lights i:nth-child(3){animation:lamp .25s ease-out .65s both}
 @keyframes lamp{from{background:#2A3036;box-shadow:0 0 0 2px #0D0F11}}
 
-/* primary action, rubber grip radius */
+/* primary action */
 .cta{position:absolute;left:16px;right:16px;bottom:80px;height:52px;border-radius:var(--r-grip);border:0;
   background:linear-gradient(180deg,#38C4A6,#27A589);color:var(--teal-ink);font:800 19px/1 var(--cond);letter-spacing:.04em;
   display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;
@@ -103,10 +103,8 @@ body{margin:0}
 
 .el-badge{display:block;height:auto}
 
-/* knurled grip on the unfilled part of the bar */
 .track.knurled{background:#2B323A}
-/* Elo Lifts Draft D · round 2 — app shell + pages. Phone first; desktop via container query
-   (in production swap @container for @media (min-width: 900px)). */
+/* Elo Lifts Draft D - app shell + pages. Phone first; desktop via container query */
 
 .app{container-type:inline-size;position:relative;background:var(--iron);color:var(--ink);min-height:844px;overflow:hidden}
 .app *{box-sizing:border-box}
@@ -115,7 +113,7 @@ body{margin:0}
 .app main{padding-bottom:140px}
 .app.no-tabs main{padding-bottom:40px}
 
-/* ---- header ---- */
+/* header */
 .appbar{height:56px;background:var(--header);display:flex;align-items:center;gap:24px;padding:0 16px;border-bottom:1px solid #0B0D0F}
 .el-mark{display:flex;align-items:center;gap:8px;font:800 20px/1 var(--cond);letter-spacing:.04em;color:var(--ink);text-decoration:none;margin-right:auto}
 .el-mark svg{width:26px;height:26px}
@@ -123,7 +121,7 @@ body{margin:0}
 .who{display:flex;align-items:center;gap:8px;font:600 15px var(--cond);color:var(--muted);text-decoration:none}
 .who .el-badge{width:24px}
 
-/* ---- shared bits ---- */
+/* shared bits*/
 .h-page{font:800 32px/1.05 var(--cond);letter-spacing:.01em}
 .h-sec{font:700 22px/1.1 var(--cond);letter-spacing:.01em}
 .sec-head{display:flex;align-items:baseline;justify-content:space-between;padding:0 16px;margin:0 0 8px}
@@ -161,7 +159,7 @@ body{margin:0}
   background-repeat:no-repeat;background-position:right 14px center;background-size:12px;padding-right:36px}
 .hint{font:400 13px/1.4 var(--body);color:var(--dim);margin-top:6px}
 
-/* ================= DASHBOARD ================= */
+/* dashboard / home */
 .d-hero{text-align:center;padding:28px 16px 32px}
 .d-hero .el-badge{width:148px;margin:0 auto 10px}
 .d-hero .elo{margin-top:10px;font:600 18px var(--cond);color:var(--muted)} .d-hero .elo b{color:var(--ink)}
@@ -181,7 +179,7 @@ body{margin:0}
 .last .sr{font-size:22px;font-weight:600;color:var(--ink);margin-top:4px}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(242,118,46,.7)}100%{box-shadow:0 0 0 14px rgba(242,118,46,0)}}
 
-/* ================= LOG A LIFT ================= */
+/* log a lift */
 .log{padding:24px 16px 0}
 .log .h-page{margin-bottom:20px}
 .picks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;border:0;padding:0}
@@ -204,7 +202,7 @@ body{margin:0}
 .save{width:100%;height:60px;font-size:21px}
 .log-side{display:none}
 
-/* ================= LEADERBOARD ================= */
+/* Leaderboard */
 .lb{padding:24px 0 0}
 .lb-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 16px;margin:14px 0 22px}
 .lb-controls > label:first-child{grid-column:1/-1}
@@ -241,7 +239,7 @@ body{margin:0}
 .gap-row{padding:6px 16px;font:600 14px var(--cond);color:var(--dim);border-top:1px solid #1F252B;letter-spacing:.3em}
 .board-list .board-row:last-child{border-bottom:1px solid #1F252B}
 
-/* ================= PROFILE ================= */
+/* Profile */
 .pf{padding:24px 0 0}
 .pf-id{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;padding:0 16px;margin-bottom:28px}
 .pf-id .el-badge{width:96px}
@@ -272,7 +270,7 @@ body{margin:0}
 .chalk .e{font:600 16px var(--cond)} .chalk .v{font:800 20px var(--cond);font-variant-numeric:tabular-nums} .chalk .d{font:400 13px var(--body);color:#5A6168;min-width:52px;text-align:right}
 .chalk li.new .v{color:#C4500F}
 
-/* ================= AUTH ================= */
+/* AUTH */
 .auth{display:grid;grid-template-columns:1fr;min-height:844px}
 .auth-form{padding:48px 24px 32px;display:flex;flex-direction:column;min-height:844px}
 .auth-form .el-mark{font-size:24px;margin:0 0 48px}.auth-form .el-mark svg{width:32px;height:32px}
@@ -290,7 +288,7 @@ body{margin:0}
 .ladder-m .el-badge{width:38px}
 .pw-rule{font-size:13px;color:var(--dim);margin-top:6px}
 
-/* ================= DESKTOP ================= */
+/* DESKTOP */
 @container (min-width: 900px){
   .app{min-height:820px}
   .app main{padding-bottom:64px;max-width:1200px;margin:0 auto}
@@ -367,8 +365,7 @@ body{margin:0}
   .auth-side h2{font-size:56px}
 }
 
-/* ================= ROUND 3 ================= */
-/* account menu: native <details>, no JS */
+/* account menu: native <details> */
 .acct{position:relative}
 .acct summary{list-style:none;cursor:pointer;min-height:44px;padding:0 4px}
 .acct summary::-webkit-details-marker{display:none}
@@ -430,8 +427,7 @@ body{margin:0}
   .ep-actions .el-btn{flex:0 0 auto;min-width:180px}
 }
 
-/* ================= ROUND 4 ================= */
-/* QA fixes: tap targets ≥44px, no overflow at 360px */
+/*fixes: tap targets ≥44px, no overflow at 360px */
 .el-mark{min-height:44px}
 @container (max-width: 899px){.auth{grid-template-columns:minmax(0,1fr)}}
 .ladder-m > div{flex:1 1 0;min-width:0;display:flex;justify-content:center}
@@ -439,7 +435,7 @@ body{margin:0}
 .auth-form .alt a{display:inline-block;padding:12px 4px;margin:-12px 0}
 .lb-controls .seg span{height:40px}
 
-/* ================= ROUND 5: Big 3 board, friends ================= */
+/* Big 3 board, friends */
 .c-elite{color:#BBA0F5}
 .lb-title .hint{margin-top:4px}
 .lb3{grid-template-columns:1fr 1fr}
@@ -498,7 +494,7 @@ body{margin:0}
 }
 .search{display:block}
 
-/* ================= weight quick-pick (no JS) ================= */
+/* weight quick-pick*/
 .wpick-set{border:0;padding:0;margin:0 0 16px}
 .wpick-set legend{font:600 15px var(--cond);color:var(--muted);letter-spacing:.02em;margin-bottom:6px;padding:0}
 .wpick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -516,7 +512,7 @@ body{margin:0}
 .wother .seg-sm{height:52px;align-content:center}
 .wpick-set .hint{margin-top:8px}
 
-/* ---- added for implementation ---- */
+/* later implementation */
 /* flash + form messages (replaces Bootstrap .alert inside .app) */
 .el-flash{margin:16px 16px 0;padding:12px 14px;border-radius:var(--r-steel);background:#1B2026;color:var(--ink);font:500 15px/1.4 var(--body);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 1px 0 #0A0C0E}
@@ -534,7 +530,12 @@ body{margin:0}
 /* "Remember me" checkbox on login: whole row is the 44px tap target */
 .check{display:flex;align-items:center;gap:10px;min-height:44px;margin:-4px 0 12px;font:600 15px var(--cond);color:var(--muted);letter-spacing:.02em;cursor:pointer}
 .check input{width:20px;height:20px;margin:0;accent-color:var(--teal);flex:none}
-/* seg built from links (leaderboard Everyone / Friends): same look as the radio seg, no JavaScript */
+/* seg built from links (leaderboard Everyone / Friends) */
 .seg a{position:relative;text-decoration:none}
 .seg a[aria-current] span{background:#2A3138;color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
 .seg a:focus-visible{outline:none}.seg a:focus-visible span{outline:2px solid var(--teal);outline-offset:2px}
+/* side ladder shrinks instead of clipping Olympian at ~1280px; Log page "Other exercise" row matches field spacing */
+.auth-side .ladder > div{flex:0 1 auto;min-width:0}
+.auth-side .ladder .el-badge{max-width:100%}
+.log > .wother{margin:0 0 16px}
+.log > .wother .el-btn{height:52px}

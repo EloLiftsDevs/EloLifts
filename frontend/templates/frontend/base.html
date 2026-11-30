@@ -46,8 +46,7 @@
           <div><b>{{ nav_user.username }}</b><span class="{{ ui.tier(nav_user.rank) }}">{{ nav_user.rank }}</span> · {{ nav_user.total|lb }} lb</div>
         </div>
         {% for endpoint, label, icon in menu %}
-        {# edit_profile and friends arrive in Phase 7; until then the item shows but goes nowhere #}
-        <a role="menuitem"{% if has_route(endpoint) %} href="{{ url_for(endpoint) }}"{% else %} aria-disabled="true"{% endif %}{% if request.endpoint == endpoint %} class="on"{% endif %}>{{ icon|safe }}{{ label }}</a>
+        <a role="menuitem" href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} class="on"{% endif %}>{{ icon|safe }}{{ label }}</a>
         {% endfor %}
         <hr>
         <a role="menuitem" href="{{ url_for('frontend.logout') }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5"/><path d="M10 8l-4 4 4 4M6 12h10"/></svg>Log out</a>
@@ -58,7 +57,7 @@
   {% endif %}
 
   <main>
-    {# with hide_nav (login/register) the page includes _flashes.html itself, inside its form column #}
+    {# login/register include _flashes.html inside their form column #}
     {% if not hide_nav %}{% include "frontend/_flashes.html" %}{% endif %}
     {% block content %}{% endblock %}
   </main>

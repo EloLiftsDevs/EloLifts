@@ -11,8 +11,7 @@
       <h1 class="h-page">Big 3 board</h1>
       <p class="hint">Squat + bench + deadlift. Best estimated 1RM on each lift, added up.</p>
     </div>
-    {# Everyone/Friends are links styled as the seg; the search form carries the current scope, so Enter in the
-       search box never flips it (no JavaScript) #}
+    {# Everyone/Friends are links, so Enter in search keeps the current scope #}
     <form class="lb-controls lb3" role="search" method="get" action="{{ url_for('frontend.leaderboard') }}">
       <div class="seg" aria-label="Who to show">
         {% for value, label in [('all', 'Everyone'), ('friends', 'Friends')] %}
@@ -33,7 +32,7 @@
     <div class="fr-empty" style="margin:0 16px">
       {{ ui.badge(nav_user.rank, 64) }}
       <h2>No one on your Friends board yet</h2>
-      <p>{% if has_route('frontend.friends') %}<a href="{{ url_for('frontend.friends') }}">Find your training partners</a>{% else %}Find your training partners{% endif %} by username. Once you add them, this tab shows just you and them.</p>
+      <p><a href="{{ url_for('frontend.friends') }}">Find your training partners</a> by username. Once you add them, this tab shows just you and them.</p>
     </div>
     {% else %}
 

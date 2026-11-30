@@ -11,7 +11,7 @@
 c-{{ {'platinum': 'plat'}.get(t, t) }}
 {%- endmacro %}
 
-{# login/register rank ladder: the first division of each tier, stepping up by `step` px. hidden=true for the phone copy #}
+{# login/register rank ladder, stepping up `step` px per tier. hidden=true for the phone copy #}
 {% macro ladder(step, size, extra_class='', hidden=false) -%}
 <div class="ladder{{ ' ' ~ extra_class if extra_class }}" aria-hidden="{{ 'true' if hidden else 'false' }}">
   {%- for rank_name in ['Iron I', 'Bronze I', 'Silver I', 'Gold I', 'Platinum I', 'Diamond I', 'Elite I', 'Olympian'] %}
@@ -25,7 +25,7 @@ c-{{ {'platinum': 'plat'}.get(t, t) }}
 <span class="chip {{ kind }}">{{ text }}</span>
 {%- endmacro %}
 
-{# one Lift Log row. row needs exercise_name, weight_lb, sets, reps, when; row.chip is an optional (kind, text) pair #}
+{# one Lift Log row (see views.lane_row); row.chip is optional #}
 {% macro lane(row) -%}
 <li class="lane">
   <div>

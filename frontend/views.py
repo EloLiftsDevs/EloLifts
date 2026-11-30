@@ -1,7 +1,4 @@
-"""Page helpers for the Draft D templates. Read-only: they query models.py / ranking.py and build plain dicts.
-
-Routes in __init__.py stay thin and pass these dicts straight to the templates.
-"""
+"""Read-only page helpers: query the database and return plain dicts for the templates."""
 from datetime import datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 
@@ -18,7 +15,7 @@ QUICK_PICKS_NEW = [(Decimal(45), "Bar"), (Decimal(95), ""), (Decimal(135), "1 pl
 QUICK_PICK_STEPS = [(Decimal(-5), "−5"), (Decimal(0), "Last"), (Decimal(5), "+5"), (Decimal(10), "+10")]
 
 
-# ---------- dates ----------
+# dates
 
 def to_local(dt):
     # logged_at is stored as naive UTC, so convert it to the server's local time for display
@@ -47,7 +44,7 @@ def when(dt, now=None):
     return f"{day} · {to_local(dt).strftime('%I:%M %p').lstrip('0')}"
 
 
-# ---------- numbers ----------
+# numbers
 
 def plain(value):
     """Decimal -> form value without exponent or trailing zeros: 185.0 -> '185', 182.50 -> '182.5'."""
@@ -59,7 +56,7 @@ def signed_lb(diff):
     return f"+{text} lb" if diff > 0 else f"−{text} lb"
 
 
-# ---------- lifts ----------
+# lifts
 
 def counted_lifts(user_id, exercise_id=None):
     """The user's normal/approved lifts, oldest first."""
@@ -70,9 +67,8 @@ def counted_lifts(user_id, exercise_id=None):
 
 
 def result_chips(lifts):
-    """{log_id: (kind, text) or None} for lifts given oldest first. Each lift is compared with the earlier
-    sets of the same exercise: pr beats every earlier e1RM, else up/eq/dn against the previous set's weight.
-    An exercise's first set has nothing to compare with, so it gets no chip."""
+    """{log_id: chip or None} for lifts given oldest first. pr = best e1RM so far for that exercise,
+    else up/eq/dn against the previous set's weight. An exercise's first set gets no chip."""
     chips, best_e1rm, previous = {}, {}, {}
     for lift in lifts:
         ex = lift.exercise_id
@@ -80,7 +76,7 @@ def result_chips(lifts):
         if ex not in previous:
             chips[lift.log_id] = None
         elif e1rm > best_e1rm[ex]:
-            # third item: how much the e1RM went up, for the "PR +N lb" chip on the Last lift card
+            # third item: e1RM gain, for "PR +N lb" on the Last lift card
             chips[lift.log_id] = ("pr", "PR", e1rm - best_e1rm[ex])
         else:
             diff = Decimal(lift.weight_lb) - Decimal(previous[ex].weight_lb)
@@ -96,7 +92,7 @@ def lane_row(lift, chip=None, name=None):
             "sets": lift.sets or 1, "reps": lift.reps, "when": when(lift.logged_at), "chip": chip}
 
 
-# ---------- Log a Lift ----------
+# Log a Lift page
 
 def recent_exercises(user_id, limit=4):
     """The user's most recently logged exercises, topped up with the first seeded ones."""
@@ -154,10 +150,10 @@ def log_page(user_id, wanted_exercise_id=None):
     return page
 
 
-# ---------- Dashboard ----------
+# Dashboard page
 
 def hero(summary):
-    """The rank block: rank, badge slug, total, progress, and the floors either side for the scale labels."""
+    """Dashboard rank block, plus the floors either side for the scale labels."""
     floors = dict(RANK_THRESHOLDS)
     return {
         "rank": summary["rank"],
@@ -188,7 +184,7 @@ def rack_cards(user_id):
 
 
 def lift_log(user_id, limit):
-    """The newest `limit` counted lifts as lane rows, each with its chip against earlier sets of that exercise."""
+    """The newest `limit` counted lifts as lane rows, with chips."""
     lifts = (LiftLog.query.options(joinedload(LiftLog.exercise))
              .filter(LiftLog.user_id == user_id, LiftLog.review_status.in_(COUNTED_STATUSES))
              .order_by(LiftLog.logged_at, LiftLog.log_id).all())
@@ -228,7 +224,7 @@ def stats(user_id, now=None):
     }
 
 
-# ---------- Big 3 board ----------
+# Leaderboard page
 
 def whole_lb(value):
     return int(Decimal(value).quantize(Decimal(1), rounding=ROUND_HALF_UP))
@@ -242,7 +238,7 @@ def place_rows(rows):
 
 
 def board(me_id, scope="all", q="", top=10):
-    """Leaderboard view: podium (top 3), list items ('row', row) / ('gap', None), and whether a Friends view is empty."""
+    """Podium, list items (("row", row) or ("gap", None)), and whether the Friends view is empty."""
     rows = [dict(row) for row in get_leaderboard()]
     if scope == "friends":
         ids = {member.member_id for member in get_comparison_group(me_id)} | {me_id}
@@ -264,7 +260,7 @@ def board(me_id, scope="all", q="", top=10):
     start = len(podium)
     visible = set(range(len(rows)))
     if scope == "all" and not q and len(rows) > top:
-        # top 10 places (a tie at 10th shows everyone tied), then a ··· gap and your row with one either side
+        # top 10 places (ties included), then ··· and your row ±1
         me_index = next((i for i, row in enumerate(rows) if row["me"]), None)
         visible = {i for i, row in enumerate(rows) if row["position"] <= top}
         if me_index is not None:
@@ -279,7 +275,7 @@ def board(me_id, scope="all", q="", top=10):
     return {"podium": podium, "items": items, "no_friends": False}
 
 
-# ---------- Profile ----------
+# Profile page
 
 def best_by_exercise(lifts):
     """{exercise_id: best lift by e1RM}, latest date winning a tie."""
@@ -322,7 +318,7 @@ def profile_page(user_id, now=None):
             "lift_ranks": lift_ranks, "other_lifts": other_lifts, "pr_board": pr_board}
 
 
-# ---------- Friends ----------
+# Friends page
 
 def lifted_label(dt, now=None):
     """'lifted today', 'lifted yesterday', 'lifted Sun', 'lifted Nov 26', or 'no lifts yet'."""
