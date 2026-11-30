@@ -1,0 +1,8 @@
+{# flashed messages and the route's `message`. base.html includes this; login/register include it inside the form column #}
+{% for category, flashed in get_flashed_messages(with_categories=true) %}
+<div class="el-flash{% if category == 'error' %} error{% endif %}" role="status">{{ flashed }}</div>
+{% endfor %}
+{# routes only set `message` alongside a 4xx/5xx status, so it's an error unless a route passes status < 400 #}
+{% if message %}
+<div class="el-flash{% if (status|default(400)) >= 400 %} error{% endif %}" role="alert">{{ message }}</div>
+{% endif %}

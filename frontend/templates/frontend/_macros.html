@@ -11,6 +11,15 @@
 c-{{ {'platinum': 'plat'}.get(t, t) }}
 {%- endmacro %}
 
+{# login/register rank ladder: the first division of each tier, stepping up by `step` px. hidden=true for the phone copy #}
+{% macro ladder(step, size, extra_class='', hidden=false) -%}
+<div class="ladder{{ ' ' ~ extra_class if extra_class }}" aria-hidden="{{ 'true' if hidden else 'false' }}">
+  {%- for rank_name in ['Iron I', 'Bronze I', 'Silver I', 'Gold I', 'Platinum I', 'Diamond I', 'Elite I', 'Olympian'] %}
+  <div style="margin-bottom:{{ loop.index0 * step }}px">{{ badge(rank_name, size) }}</div>
+  {%- endfor %}
+</div>
+{%- endmacro %}
+
 {# result chip. kind: pr | up | eq | dn #}
 {% macro chip(kind, text) -%}
 <span class="chip {{ kind }}">{{ text }}</span>

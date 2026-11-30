@@ -531,3 +531,6 @@ body{margin:0}
 .el-empty a{color:var(--teal);font-weight:600}
 /* small segmented toggle (lb / kg) */
 .seg-sm{grid-template-columns:56px 56px;padding:2px}.seg-sm span{height:40px;font-size:15px}
+/* "Remember me" checkbox on login: whole row is the 44px tap target */
+.check{display:flex;align-items:center;gap:10px;min-height:44px;margin:-4px 0 12px;font:600 15px var(--cond);color:var(--muted);letter-spacing:.02em;cursor:pointer}
+.check input{width:20px;height:20px;margin:0;accent-color:var(--teal);flex:none}
