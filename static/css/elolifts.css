@@ -534,3 +534,7 @@ body{margin:0}
 /* "Remember me" checkbox on login: whole row is the 44px tap target */
 .check{display:flex;align-items:center;gap:10px;min-height:44px;margin:-4px 0 12px;font:600 15px var(--cond);color:var(--muted);letter-spacing:.02em;cursor:pointer}
 .check input{width:20px;height:20px;margin:0;accent-color:var(--teal);flex:none}
+/* seg built from links (leaderboard Everyone / Friends): same look as the radio seg, no JavaScript */
+.seg a{position:relative;text-decoration:none}
+.seg a[aria-current] span{background:#2A3138;color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.seg a:focus-visible{outline:none}.seg a:focus-visible span{outline:2px solid var(--teal);outline-offset:2px}

@@ -146,7 +146,10 @@ def log_lift():
 @bp.route("/leaderboard")
 @login_required
 def leaderboard():
-    return render_template("frontend/leaderboard.html", rows=get_leaderboard(), user=get_current_user())
+    scope = "friends" if request.args.get("scope") == "friends" else "all"
+    q = request.args.get("q", "").strip()
+    return render_template("frontend/leaderboard.html", scope=scope, q=q,
+                           board=views.board(get_current_user().user_id, scope, q))
 
 
 @bp.route("/profile")

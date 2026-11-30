@@ -1,21 +1,89 @@
 {% extends "frontend/base.html" %}
+{% import "frontend/_macros.html" as ui %}
 {% block title %}Leaderboard{% endblock %}
+{% macro sbd(row) -%}
+<span class="sbd"><span><i>S</i>{{ row.squat|lb }}</span><span><i>B</i>{{ row.bench|lb }}</span><span><i>D</i>{{ row.deadlift|lb }}</span></span>
+{%- endmacro %}
 {% block content %}
-<h1 class="h3 mb-4">Leaderboard <small class="text-secondary fs-6">Squat + bench + deadlift</small></h1>
-<div class="table-responsive">
-  <table class="table bg-white">
-    <thead><tr><th>#</th><th>Lifter</th><th>Rank</th><th class="text-end">Big 3 total</th></tr></thead>
-    <tbody>
-      {% for row in rows %}
-      {# compare by id not username since usernames aren't unique #}
-      <tr{% if row.user_id == user.user_id %} class="table-primary"{% endif %}>
-        <td>{{ row.position }}</td>
-        <td>{{ row.username }}{% if row.user_id == user.user_id %} <span class="badge text-bg-primary">You</span>{% endif %}</td>
-        <td>{{ row.rank }}</td>
-        <td class="text-end">{{ row.total|lb }} lb</td>
-      </tr>
+<div class="lb">
+  <div class="lb-top" style="padding:0">
+    <div class="lb-title" style="padding:0 16px">
+      <h1 class="h-page">Big 3 board</h1>
+      <p class="hint">Squat + bench + deadlift. Best estimated 1RM on each lift, added up.</p>
+    </div>
+    {# Everyone/Friends are links styled as the seg; the search form carries the current scope, so Enter in the
+       search box never flips it (no JavaScript) #}
+    <form class="lb-controls lb3" role="search" method="get" action="{{ url_for('frontend.leaderboard') }}">
+      <div class="seg" aria-label="Who to show">
+        {% for value, label in [('all', 'Everyone'), ('friends', 'Friends')] %}
+        <a href="{{ url_for('frontend.leaderboard', scope=value, q=q or None) }}"{% if scope == value %} aria-current="true"{% endif %}><span>{{ label }}</span></a>
+        {% endfor %}
+      </div>
+      <input type="hidden" name="scope" value="{{ scope }}">
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+        <span style="position:absolute;left:-9999px">Find a lifter</span>
+        <input class="input" type="search" name="q" value="{{ q }}" placeholder="Find a lifter">
+      </label>
+    </form>
+  </div>
+
+  <div class="lb-body">
+    {% if board.no_friends %}
+    <div class="fr-empty" style="margin:0 16px">
+      {{ ui.badge(nav_user.rank, 64) }}
+      <h2>No one on your Friends board yet</h2>
+      <p>{% if has_route('frontend.friends') %}<a href="{{ url_for('frontend.friends') }}">Find your training partners</a>{% else %}Find your training partners{% endif %} by username. Once you add them, this tab shows just you and them.</p>
+    </div>
+    {% else %}
+
+    {% if board.podium %}
+    <section class="podium" aria-label="Top three">
+      {% for row, cls in [(board.podium[1], 'p2'), (board.podium[0], 'p1'), (board.podium[2], 'p3')] %}
+      <div class="pod {{ cls }}">
+        {{ ui.badge(row.rank, 68 if cls == 'p1' else 52) }}
+        <div class="u">{{ row.username }}{% if row.me %} (you){% endif %}</div>
+        <div class="block">
+          <div class="place">#{{ row.position }}</div>
+          <div class="wt">{{ row.total|lb }}<small>lb</small></div>
+          {{ sbd(row) }}
+        </div>
+      </div>
       {% endfor %}
-    </tbody>
-  </table>
+    </section>
+    {% endif %}
+
+    {% if board['items'] %}
+    <div class="board-list" role="table" aria-label="Big 3 rankings">
+      <div class="board-head b3" role="row">
+        <span role="columnheader">Place</span><span role="columnheader">Lifter</span><span role="columnheader">Rank</span>
+        <span class="r" role="columnheader">Squat</span><span class="r" role="columnheader">Bench</span>
+        <span class="r" role="columnheader">Deadlift</span><span class="r" role="columnheader">Total</span>
+      </div>
+      {% for kind, row in board['items'] %}
+      {% if kind == 'gap' %}
+      <div class="gap-row" aria-hidden="true">···</div>
+      {% else %}
+      {# compare by id not username since usernames aren't unique #}
+      <div class="board-row b3{% if row.me %} me{% endif %}" role="row">
+        <span class="pl" role="cell">{{ row.position }}</span>
+        <div class="who2" role="cell">
+          {{ ui.badge(row.rank, 30) }}
+          <div><div class="nm">{{ row.username }}</div><div class="rk {{ ui.tier(row.rank) }}">{{ row.rank }}</div></div>
+        </div>
+        <span class="col-rank {{ ui.tier(row.rank) }}" role="cell">{{ row.rank }}</span>
+        <span class="col-l" role="cell">{{ row.squat|lb }}</span>
+        <span class="col-l" role="cell">{{ row.bench|lb }}</span>
+        <span class="col-l" role="cell">{{ row.deadlift|lb }}</span>
+        <div class="stack-r tot" role="cell"><div class="wt">{{ row.total|lb }}<small>lb</small></div>{{ sbd(row) }}</div>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+    {% elif not board.podium %}
+    <p class="el-empty">{% if q %}No lifters match “{{ q }}”.{% else %}No lifters yet.{% endif %}</p>
+    {% endif %}
+    {% endif %}
+  </div>
 </div>
 {% endblock %}

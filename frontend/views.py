@@ -3,12 +3,12 @@
 Routes in __init__.py stay thin and pass these dicts straight to the templates.
 """
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import func
 from sqlalchemy.orm import joinedload
 
-from database import get_best_lift
+from database import get_best_lift, get_big3_bests, get_comparison_group, get_leaderboard
 from models import Exercise, LiftLog, db
 from ranking import COUNTED_STATUSES, RANK_THRESHOLDS, RANKED_EXERCISES, estimate_1rm
 
@@ -226,3 +226,54 @@ def stats(user_id, now=None):
         "sessions_week": len({to_local(lift.logged_at).date() for lift in this_week}),
         "moved_week": short_lb(moved),
     }
+
+
+# ---------- Big 3 board ----------
+
+def whole_lb(value):
+    return int(Decimal(value).quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+def place_rows(rows):
+    """Number rows 1..n by total, ties sharing a place (same rule as get_leaderboard)."""
+    for i, row in enumerate(rows):
+        row["position"] = rows[i - 1]["position"] if i > 0 and row["total"] == rows[i - 1]["total"] else i + 1
+    return rows
+
+
+def board(me_id, scope="all", q="", top=10):
+    """Leaderboard view: podium (top 3), list items ('row', row) / ('gap', None), and whether a Friends view is empty."""
+    rows = [dict(row) for row in get_leaderboard()]
+    if scope == "friends":
+        ids = {member.member_id for member in get_comparison_group(me_id)} | {me_id}
+        if len(ids) == 1:
+            return {"podium": [], "items": [], "no_friends": True}
+        rows = place_rows([row for row in rows if row["user_id"] in ids])
+
+    bests = get_big3_bests([row["user_id"] for row in rows]) if rows else {}
+    for row in rows:
+        lifts = bests[row["user_id"]]
+        row.update(squat=whole_lb(lifts["Back Squat"]), bench=whole_lb(lifts["Bench Press"]),
+                   deadlift=whole_lb(lifts["Deadlift"]), me=row["user_id"] == me_id)
+
+    if q:
+        # search keeps everyone's real place
+        rows = [row for row in rows if q.lower() in row["username"].lower()]
+
+    podium = rows[:3] if not q and len(rows) >= 3 else []
+    start = len(podium)
+    visible = set(range(len(rows)))
+    if scope == "all" and not q and len(rows) > top:
+        # top 10 places (a tie at 10th shows everyone tied), then a ··· gap and your row with one either side
+        me_index = next((i for i, row in enumerate(rows) if row["me"]), None)
+        visible = {i for i, row in enumerate(rows) if row["position"] <= top}
+        if me_index is not None:
+            visible |= {me_index - 1, me_index, me_index + 1}
+    items, previous = [], start - 1
+    for i in range(start, len(rows)):
+        if i in visible:
+            if i != previous + 1:
+                items.append(("gap", None))
+            items.append(("row", rows[i]))
+            previous = i
+    return {"podium": podium, "items": items, "no_friends": False}
