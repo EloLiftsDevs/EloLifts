@@ -368,6 +368,7 @@ def save_lift(user, form):
         weight_lb=weight,
         reps=reps,
         logged_at=datetime.now(timezone.utc).replace(tzinfo=None),
+        review_status="pending" if weight > 1000 else "normal",
     )
     try:
         db.session.add(lift)
