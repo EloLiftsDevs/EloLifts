@@ -6,16 +6,18 @@
 import re
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
+from functools import wraps
 from urllib.parse import urlsplit
 
-from flask import Blueprint, current_app, flash, redirect, render_template, request, url_for
+from flask import Blueprint, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import LoginManager, current_user, login_required, login_user, logout_user
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import joinedload
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database import get_leaderboard, get_rank_summary, refresh_user_rank
+from database import (get_flagged_lifts, get_leaderboard, get_rank_summary, refresh_user_rank,
+                      search_users, update_lift_status)
 from models import Exercise, LiftLog, User, db
 
 bp = Blueprint("frontend", __name__, template_folder="templates")
@@ -44,6 +46,18 @@ def load_user(user_id):
 def get_current_user():
     # only used on @login_required pages so there's always a logged in user here
     return current_user
+
+
+def admin_required(view):
+    # put @admin_required on a route instead of @login_required to make it admins only
+    # not logged in -> login page, logged in but not an admin -> 403 Forbidden
+    @wraps(view)
+    @login_required
+    def wrapper(*args, **kwargs):
+        if not current_user.is_admin:
+            abort(403)
+        return view(*args, **kwargs)
+    return wrapper
 
 
 @bp.route("/login", methods=["GET", "POST"])
@@ -131,6 +145,80 @@ def leaderboard():
 def profile():
     user = get_current_user()
     return render_template("frontend/profile.html", user=user, rank=get_rank_summary(user.user_id))
+
+
+# admin pages. all of these use @admin_required, hiding the nav links isn't enough on its own
+
+REVIEW_DECISIONS = ("approved", "rejected")
+
+
+@bp.route("/admin/lifts")
+@admin_required
+def admin_lifts():
+    lifts = get_flagged_lifts()
+    usernames = dict(
+        db.session.query(User.user_id, User.username)
+        .filter(User.user_id.in_({lift.user_id for lift in lifts}))
+    )
+    rows = [
+        {"log_id": lift.log_id, "username": usernames.get(lift.user_id),
+         "logged_at": format_date(lift.logged_at), "exercise_name": lift.exercise.exercise_name,
+         "weight_lb": lift.weight_lb, "reps": lift.reps}
+        for lift in lifts
+    ]
+    return render_template("frontend/admin_lifts.html", lifts=rows)
+
+
+@bp.route("/admin/lifts/<int:log_id>", methods=["POST"])
+@admin_required
+def review_lift(log_id):
+    decision = request.form.get("review_status")
+    if decision not in REVIEW_DECISIONS:
+        abort(400)
+    try:
+        # this also redoes the lifter's rank, since approved lifts count and rejected ones don't
+        lift = update_lift_status(log_id, decision)
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Failed to review lift %s", log_id)
+        flash("Unable to update that lift right now.")
+        return redirect(url_for("frontend.admin_lifts"))
+    if lift is None:
+        abort(404)
+    flash(f"Lift {decision}.")
+    return redirect(url_for("frontend.admin_lifts"))
+
+
+@bp.route("/admin/users")
+@admin_required
+def admin_users():
+    query = request.args.get("q", "").strip()
+    users = search_users(query) if query else User.query.all()
+    users.sort(key=lambda user: (user.username or "").lower())
+    return render_template("frontend/admin_users.html", users=users, query=query)
+
+
+@bp.route("/admin/users/<int:user_id>/suspend", methods=["POST"])
+@admin_required
+def set_suspended(user_id):
+    user = db.session.get(User, user_id)
+    if user is None:
+        abort(404)
+    if user.user_id == current_user.user_id:
+        flash("You can't suspend your own account.")
+        return redirect(url_for("frontend.admin_users"))
+
+    # the user gets logged out on their next page load (load_user checks is_active)
+    user.suspended = request.form.get("suspended") == "1"
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Failed to change suspension for user %s", user_id)
+        flash("Unable to update that user right now.")
+        return redirect(url_for("frontend.admin_users"))
+    flash(f"{user.username} {'suspended' if user.suspended else 'unsuspended'}.")
+    return redirect(url_for("frontend.admin_users"))
 
 
 def normalize_email(email):

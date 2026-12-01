@@ -1,0 +1,39 @@
+{% extends "frontend/base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Users</h1>
+<form method="get" class="d-flex gap-2 mb-3" style="max-width: 420px">
+  <input name="q" value="{{ query }}" class="form-control" placeholder="Search by username" aria-label="Search by username">
+  <button class="btn btn-outline-primary">Search</button>
+  {% if query %}<a class="btn btn-link" href="{{ url_for('frontend.admin_users') }}">Clear</a>{% endif %}
+</form>
+<div class="table-responsive">
+  <table class="table bg-white align-middle">
+    <thead><tr><th>Username</th><th>Email</th><th>Role</th><th>Rank</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for user in users %}
+      <tr>
+        <td>{{ user.username }}{% if user.user_id == current_user.user_id %} <span class="badge text-bg-primary">You</span>{% endif %}</td>
+        <td>{{ user.email }}</td>
+        <td>{{ user.role }}</td>
+        <td>{{ user.rank }}</td>
+        <td>{% if user.suspended %}<span class="badge text-bg-danger">Suspended</span>{% else %}Active{% endif %}</td>
+        <td class="text-end">
+          {% if user.user_id != current_user.user_id %}
+          <form method="post" action="{{ url_for('frontend.set_suspended', user_id=user.user_id) }}">
+            {% if user.suspended %}
+            <button name="suspended" value="0" class="btn btn-outline-secondary btn-sm">Unsuspend</button>
+            {% else %}
+            <button name="suspended" value="1" class="btn btn-outline-danger btn-sm">Suspend</button>
+            {% endif %}
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" class="text-secondary">No users found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
