@@ -16,7 +16,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import joinedload
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database import (get_flagged_lifts, get_leaderboard, get_rank_summary, refresh_user_rank,
+from database import (delete_lift, get_flagged_lifts, get_leaderboard, get_rank_summary, refresh_user_rank,
                       search_users, update_lift_status)
 from models import Exercise, LiftLog, User, db
 
@@ -150,6 +150,7 @@ def profile():
 # admin pages. all of these use @admin_required, hiding the nav links isn't enough on its own
 
 REVIEW_DECISIONS = ("approved", "rejected")
+ROLES = ("user", "admin")
 
 
 @bp.route("/admin/lifts")
@@ -189,6 +190,25 @@ def review_lift(log_id):
     return redirect(url_for("frontend.admin_lifts"))
 
 
+@bp.route("/admin/lifts/<int:log_id>/delete", methods=["POST"])
+@admin_required
+def remove_lift(log_id):
+    # the delete buttons send the page they're on as "next" so we go back to it
+    next_url = request.form.get("next")
+    back = safe_next_url(next_url) if next_url else url_for("frontend.admin_lifts")
+    try:
+        deleted = delete_lift(log_id)
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Failed to delete lift %s", log_id)
+        flash("Unable to delete that lift right now.")
+        return redirect(back)
+    if not deleted:
+        abort(404)
+    flash("Lift deleted.")
+    return redirect(back)
+
+
 @bp.route("/admin/users")
 @admin_required
 def admin_users():
@@ -207,9 +227,13 @@ def set_suspended(user_id):
     if user.user_id == current_user.user_id:
         flash("You can't suspend your own account.")
         return redirect(url_for("frontend.admin_users"))
+    suspend = request.form.get("suspended") == "1"
+    if suspend and user.is_admin:
+        flash(f"Demote {user.username} before suspending them.")
+        return redirect(url_for("frontend.admin_users"))
 
     # the user gets logged out on their next page load (load_user checks is_active)
-    user.suspended = request.form.get("suspended") == "1"
+    user.suspended = suspend
     try:
         db.session.commit()
     except SQLAlchemyError:
@@ -219,6 +243,53 @@ def set_suspended(user_id):
         return redirect(url_for("frontend.admin_users"))
     flash(f"{user.username} {'suspended' if user.suspended else 'unsuspended'}.")
     return redirect(url_for("frontend.admin_users"))
+
+
+@bp.route("/admin/users/<int:user_id>/role", methods=["POST"])
+@admin_required
+def set_role(user_id):
+    user = db.session.get(User, user_id)
+    if user is None:
+        abort(404)
+    role = request.form.get("role")
+    if role not in ROLES:
+        abort(400)
+    # stops an admin from locking themselves out by accident
+    if user.user_id == current_user.user_id:
+        flash("You can't change your own role.")
+        return redirect(url_for("frontend.admin_users"))
+
+    user.role = role
+    try:
+        db.session.commit()
+    except SQLAlchemyError:
+        db.session.rollback()
+        current_app.logger.exception("Failed to change role for user %s", user_id)
+        flash("Unable to update that user right now.")
+        return redirect(url_for("frontend.admin_users"))
+    flash(f"{user.username} is now {'an admin' if user.is_admin else 'a regular user'}.")
+    return redirect(url_for("frontend.admin_users"))
+
+
+@bp.route("/admin/users/<int:user_id>/lifts")
+@admin_required
+def admin_user_lifts(user_id):
+    lifter = db.session.get(User, user_id)
+    if lifter is None:
+        abort(404)
+    lifts = (
+        LiftLog.query.options(joinedload(LiftLog.exercise))
+        .filter_by(user_id=user_id)
+        .order_by(LiftLog.logged_at.desc(), LiftLog.log_id.desc())
+        .all()
+    )
+    rows = [
+        {"log_id": lift.log_id, "logged_at": format_date(lift.logged_at),
+         "exercise_name": lift.exercise.exercise_name, "weight_lb": lift.weight_lb,
+         "reps": lift.reps, "review_status": lift.review_status}
+        for lift in lifts
+    ]
+    return render_template("frontend/admin_user_lifts.html", lifter=lifter, lifts=rows)
 
 
 def normalize_email(email):

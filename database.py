@@ -226,3 +226,19 @@ def update_lift_status(log_id, review_status):
     # approving/rejecting changes whether the lift counts toward rank, so redo it
     refresh_user_rank(lift.user_id)
     return lift
+
+
+# Delete a lift for good (admins only). returns False if there's no lift with that id
+def delete_lift(log_id):
+    lift = db.session.get(LiftLog, log_id)
+
+    if lift is None:
+        return False
+
+    user_id = lift.user_id
+    db.session.delete(lift)
+    db.session.commit()
+
+    # it might have been one of their best lifts, so redo their rank
+    refresh_user_rank(user_id)
+    return True

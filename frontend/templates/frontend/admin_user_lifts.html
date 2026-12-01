@@ -1,0 +1,33 @@
+{% extends "frontend/base.html" %}
+{% block title %}{{ lifter.username }}'s lifts{% endblock %}
+{% block content %}
+<a href="{{ url_for('frontend.admin_users') }}" class="d-inline-block mb-2">&larr; Users</a>
+<h1 class="h3 mb-4">{{ lifter.username }}'s lifts <small class="text-secondary fs-6">{{ lifter.email }}</small></h1>
+{% if lifts %}
+<div class="table-responsive">
+  <table class="table bg-white align-middle">
+    <thead><tr><th>Date</th><th>Exercise</th><th class="text-end">Weight</th><th class="text-end">Reps</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+      {% for lift in lifts %}
+      <tr>
+        <td>{{ lift.logged_at }}</td>
+        <td>{{ lift.exercise_name }}</td>
+        <td class="text-end">{{ lift.weight_lb|lb }} lb</td>
+        <td class="text-end">{{ lift.reps }}</td>
+        <td>{{ lift.review_status }}</td>
+        <td class="text-end">
+          <form method="post" action="{{ url_for('frontend.remove_lift', log_id=lift.log_id) }}"
+                onsubmit="return confirm('Delete this lift for good?')">
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button class="btn btn-danger btn-sm">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-secondary">{{ lifter.username }} hasn't logged any lifts.</p>
+{% endif %}
+{% endblock %}

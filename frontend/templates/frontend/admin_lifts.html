@@ -19,6 +19,11 @@
             <button name="review_status" value="approved" class="btn btn-success btn-sm">Approve</button>
             <button name="review_status" value="rejected" class="btn btn-outline-danger btn-sm">Reject</button>
           </form>
+          <form method="post" action="{{ url_for('frontend.remove_lift', log_id=lift.log_id) }}" class="d-inline"
+                onsubmit="return confirm('Delete this lift for good?')">
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button class="btn btn-danger btn-sm">Delete</button>
+          </form>
         </td>
       </tr>
       {% endfor %}

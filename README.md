@@ -52,5 +52,5 @@ nothing is lost when the app stops.
   500 lb, Silver 500, Gold 750, Platinum 1,000, Diamond 1,250, Elite 1,500+. Other
   exercises can be logged but don't affect rank. The rules and thresholds are in `ranking.py`.
 - Admins (`users.role = 'admin'`) can approve or reject lifts with `review_status = 'pending'`,
-  and suspend or unsuspend other users. Suspended users can't log in. Nothing marks lifts as
-  `pending` automatically yet.
+  delete any lift, promote or demote other users, and suspend or unsuspend non-admins.
+  Suspended users can't log in. Nothing marks lifts as `pending` automatically yet.
