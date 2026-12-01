@@ -1,0 +1,36 @@
+{% extends "frontend/base.html" %}
+{% block title %}Review lifts{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Review lifts <small class="text-secondary fs-6">Pending lifts don't count toward rank until approved</small></h1>
+{% if lifts %}
+<div class="table-responsive">
+  <table class="table bg-white align-middle">
+    <thead><tr><th>Date</th><th>Lifter</th><th>Exercise</th><th class="text-end">Weight</th><th class="text-end">Reps</th><th></th></tr></thead>
+    <tbody>
+      {% for lift in lifts %}
+      <tr>
+        <td>{{ lift.logged_at }}</td>
+        <td>{{ lift.username }}</td>
+        <td>{{ lift.exercise_name }}</td>
+        <td class="text-end">{{ lift.weight_lb|lb }} lb</td>
+        <td class="text-end">{{ lift.reps }}</td>
+        <td class="text-end text-nowrap">
+          <form method="post" action="{{ url_for('frontend.review_lift', log_id=lift.log_id) }}" class="d-inline">
+            <button name="review_status" value="approved" class="btn btn-success btn-sm">Approve</button>
+            <button name="review_status" value="rejected" class="btn btn-outline-danger btn-sm">Reject</button>
+          </form>
+          <form method="post" action="{{ url_for('frontend.remove_lift', log_id=lift.log_id) }}" class="d-inline"
+                onsubmit="return confirm('Delete this lift for good?')">
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <button class="btn btn-danger btn-sm">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-secondary">No lifts are waiting for review.</p>
+{% endif %}
+{% endblock %}

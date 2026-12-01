@@ -20,6 +20,9 @@ Users added by hand in SQL (like the old `test` user) have no password and can't
 7. To see saved data, go to **elolifts → Schemas → public → Tables** in pgAdmin, right-click
 a table (e.g. `lift_logs`), and choose **View/Edit Data → All Rows**. Click the grid's
 refresh button after logging new lifts.
+8. To make yourself an admin, create an account, then run this in the Query Tool with your email:
+`UPDATE users SET role = 'admin' WHERE email = 'you@example.com';`
+Reload the site and **Review lifts** and **Users** appear in the nav.
 
 # Project layout
 | File | What it does | When it runs |
@@ -48,3 +51,6 @@ nothing is lost when the app stops.
   reps capped at 10) in Back Squat, Bench Press and Deadlift added together. Bronze under
   500 lb, Silver 500, Gold 750, Platinum 1,000, Diamond 1,250, Elite 1,500+. Other
   exercises can be logged but don't affect rank. The rules and thresholds are in `ranking.py`.
+- Admins (`users.role = 'admin'`) can approve or reject lifts with `review_status = 'pending'`,
+  delete any lift, promote or demote other users, and suspend or unsuspend non-admins.
+  Suspended users can't log in. Nothing marks lifts as `pending` automatically yet.

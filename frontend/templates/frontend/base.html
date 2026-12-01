@@ -11,9 +11,13 @@
     <div class="container flex-wrap gap-2">
       <a class="navbar-brand fw-bold" href="{{ url_for('frontend.dashboard') }}">EloLifts</a>
       {% if not hide_nav %}
+      {% set nav_links = [('frontend.dashboard', 'Dashboard'), ('frontend.log_lift', 'Log a lift'),
+                          ('frontend.leaderboard', 'Leaderboard'), ('frontend.profile', 'Profile')] %}
+      {% if current_user.is_authenticated and current_user.is_admin %}
+        {% set nav_links = nav_links + [('frontend.admin_lifts', 'Review lifts'), ('frontend.admin_users', 'Users')] %}
+      {% endif %}
       <ul class="navbar-nav flex-wrap">
-        {% for endpoint, label in [('frontend.dashboard', 'Dashboard'), ('frontend.log_lift', 'Log a lift'),
-                                   ('frontend.leaderboard', 'Leaderboard'), ('frontend.profile', 'Profile')] %}
+        {% for endpoint, label in nav_links %}
         <li class="nav-item">
           <a class="nav-link{% if request.endpoint == endpoint %} active fw-semibold{% endif %}"
              {% if request.endpoint == endpoint %}aria-current="page"{% endif %}

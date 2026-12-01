@@ -29,6 +29,11 @@ class User(UserMixin, db.Model):
     def is_active(self):
         return not self.suspended
 
+    # admins are made by hand in SQL (see README), there's no way to sign up as one
+    @property
+    def is_admin(self):
+        return self.role == "admin"
+
 
 class Exercise(db.Model):
     __tablename__ = "exercises"
