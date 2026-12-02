@@ -1,28 +1,58 @@
 {% extends "frontend/base.html" %}
 {% block title %}Log a lift{% endblock %}
 {% block content %}
-<div class="card mx-auto" style="max-width: 480px">
-  <div class="card-body p-4">
-    <h1 class="h3 mb-3">Log a lift</h1>
-    <form method="post">
-      <div class="mb-3">
-        <label for="exercise" class="form-label">Exercise</label>
-        <select id="exercise" name="exercise_id" class="form-select" required>
-          {% for ex in exercises %}<option value="{{ ex.exercise_id }}">{{ ex.exercise_name }}</option>{% endfor %}
-        </select>
+<div class="row g-4">
+  <div class="col-lg-7">
+    <h1 class="h3 mb-3">Load the bar</h1>
+    <form method="post" action="{{ url_for('frontend.log_lift') }}">
+      <input type="hidden" name="exercise_id" value="{{ selected.exercise_id if selected }}">
+
+      <p class="form-label">Exercise</p>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        {% for exercise in exercises %}
+        <a class="btn btn-sm rounded-pill {{ 'btn-primary' if exercise == selected else 'btn-outline-secondary' }}"
+           href="{{ url_for('frontend.log_lift', exercise_id=exercise.exercise_id) }}">{{ exercise.exercise_name }}</a>
+        {% endfor %}
       </div>
+
+      <p class="form-label">Quick weights</p>
+      <div class="row g-2 mb-3">
+        {% for plate_weight, label in [(45, 'Bar'), (135, '1 plate'), (225, '2 plates'), (315, '3 plates')] %}
+        <div class="col-3">
+          <a class="btn btn-outline-secondary w-100 plate-btn" href="{{ url_for('frontend.log_lift', exercise_id=selected.exercise_id if selected else None, weight=plate_weight) }}">
+            <span class="big-number">{{ plate_weight }}</span><br><small>{{ label }}</small></a>
+        </div>
+        {% endfor %}
+      </div>
+
       <div class="row g-3 mb-3">
         <div class="col-6">
           <label for="weight" class="form-label">Weight (lb)</label>
-          <input id="weight" name="weight_lb" type="number" min="0.5" step="0.5" class="form-control" required>
+          <input id="weight" name="weight_lb" type="number" min="0.5" step="0.5" class="form-control form-control-lg" value="{{ weight }}" required>
         </div>
         <div class="col-6">
           <label for="reps" class="form-label">Reps</label>
-          <input id="reps" name="reps" type="number" min="1" max="50" class="form-control" required>
+          <input id="reps" name="reps" type="number" min="1" max="50" class="form-control form-control-lg" value="{{ reps }}" required>
         </div>
       </div>
       <button class="btn btn-primary w-100">Save lift</button>
     </form>
   </div>
+
+  {% if selected %}
+  <div class="col-lg-5">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h5">{{ selected.exercise_name }} PR</h2>
+        {% if best %}
+        <p class="big-number display-6 mb-0">{{ best.weight_lb|lb }} <small>lb</small></p>
+        <small class="text-secondary">{{ best.reps }} reps on {{ best.logged_at|day }}. Est. 1RM {{ best_1rm|round|lb }} lb</small>
+        {% else %}
+        <p class="text-secondary mb-0">No {{ selected.exercise_name }} logged yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
 </div>
 {% endblock %}

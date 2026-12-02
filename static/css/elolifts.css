@@ -1,0 +1,249 @@
+/* EloLifts styles; boostrap layout with colors, fonts, etc */
+
+@font-face {
+  font-family: "Barlow";
+  src: url("../fonts/barlow-latin-400-normal.woff2");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("../fonts/barlow-latin-600-normal.woff2");
+  font-weight: 600;
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("../fonts/barlow-condensed-latin-600-normal.woff2");
+  font-weight: 600;
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("../fonts/barlow-condensed-latin-800-normal.woff2");
+  font-weight: 800;
+}
+@font-face {
+  font-family: "Big Shoulders Stencil";
+  src: url("../fonts/big-shoulders-stencil-display-latin-800-normal.woff2");
+  font-weight: 800;
+}
+
+body {
+  background-color: #121518;
+  font-family: "Barlow", sans-serif;
+  padding-bottom: 70px;
+}
+
+h1, h2, h3, .h3, .h4, .h5, .h6, .btn, .logo {
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 800;
+}
+
+a {
+  color: #2fb59a;
+}
+
+.btn-primary {
+  background-color: #2fb59a;
+  border-color: #2fb59a;
+  color: #06231d;
+}
+.btn-primary:hover, .btn-primary:focus {
+  background-color: #3fc7ab;
+  border-color: #3fc7ab;
+  color: #06231d;
+}
+.btn-outline-primary {
+  color: #2fb59a;
+  border-color: #2fb59a;
+}
+.btn-outline-primary:hover {
+  background-color: #2fb59a;
+  border-color: #2fb59a;
+  color: #06231d;
+}
+.btn-outline-secondary.active {
+  background-color: #2a3138;
+  border-color: #2a3138;
+}
+.progress-bar {
+  background-color: #2fb59a;
+}
+.table-primary {
+  --bs-table-bg: #173a33;
+  --bs-table-color: #fff;
+}
+.text-bg-primary {
+  background-color: #2fb59a !important;
+  color: #06231d !important;
+}
+.card {
+  background-color: #1b2026;
+}
+
+.topbar {
+  background-color: #1b2026;
+  border-bottom: 1px solid #2a3138;
+}
+.logo {
+  color: #fff;
+  font-size: 20px;
+  text-decoration: none;
+}
+.navbar-nav .nav-link.active {
+  color: #2fb59a;
+}
+
+/* account dropdown*/
+.account {
+  position: relative;
+}
+.account summary {
+  list-style: none;
+  cursor: pointer;
+}
+.account-menu {
+  position: absolute;
+  right: 0;
+  top: 35px;
+  width: 190px;
+  padding: 12px;
+  background-color: #1b2026;
+  border: 1px solid #2a3138;
+  border-radius: 6px;
+  z-index: 10;
+}
+.account-menu a {
+  display: block;
+  padding: 5px 0;
+  color: #fff;
+  text-decoration: none;
+}
+.account-menu a:hover {
+  color: #2fb59a;
+}
+
+/* bottom tab bar on phones */
+.tabbar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background-color: #1b2026;
+  border-top: 1px solid #2a3138;
+}
+.tabbar a {
+  flex: 1;
+  padding: 8px 0;
+  text-align: center;
+  color: #a9b1b8;
+  font-size: 12px;
+  text-decoration: none;
+}
+.tabbar a i {
+  display: block;
+  font-size: 20px;
+}
+.tabbar a.active {
+  color: #2fb59a;
+}
+
+/* rank names and colors */
+.rank-name {
+  font-family: "Big Shoulders Stencil", sans-serif;
+  font-size: 56px;
+  text-transform: uppercase;
+  margin: 8px 0;
+}
+.rank-name-small {
+  font-size: 28px;
+  margin: 0;
+}
+.rank-bronze { color: #d0925a; }
+.rank-silver { color: #cdd5db; }
+.rank-gold { color: #e9bc4b; }
+.rank-platinum { color: #6fd6c2; }
+.rank-diamond { color: #6db4f4; }
+.rank-elite { color: #b997ff; }
+
+.badge-pr {
+  background-color: #f2762e;
+  color: #2a1004;
+}
+
+/* big weight numbers like 275 lbsS */
+.big-number {
+  font-family: "Barlow Condensed", sans-serif;
+  font-weight: 800;
+  font-size: 26px;
+  line-height: 1.1;
+}
+.big-number small {
+  font-size: 14px;
+  color: #a9b1b8;
+}
+
+.plate-btn {
+  padding: 8px 0;
+  line-height: 1.2;
+}
+
+.podium {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 10px;
+}
+.podium-spot {
+  flex: 1;
+  max-width: 200px;
+  text-align: center;
+}
+.podium-name {
+  margin: 6px 0;
+  font-weight: 600;
+}
+.podium-block {
+  padding: 12px 4px;
+  background-color: #1b2026;
+  border: 1px solid #2a3138;
+  border-radius: 6px 6px 0 0;
+}
+.place-1 .podium-block {
+  padding-top: 30px;
+}
+.place-2 .podium-block {
+  padding-top: 18px;
+}
+.place-1 .podium-name {
+  color: #fff;
+  font-size: 18px;
+}
+
+/* PR board on the profile */
+.pr-board {
+  background-color: #e4e6e0;
+  color: #1c2024;
+  border-radius: 6px;
+  padding: 16px;
+}
+.pr-board .table {
+  --bs-table-bg: transparent;
+  --bs-table-color: #1c2024;
+  --bs-border-color: #c9ccc4;
+}
+
+.radar {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  margin: 0 auto;
+}
+.radar text {
+  fill: #a9b1b8;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 13px;
+}
+.radar text.value {
+  fill: #fff;
+  font-size: 15px;
+}

@@ -1,0 +1,61 @@
+{% extends "frontend/base.html" %}
+{% block title %}Friends{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-md-6">
+    <h1 class="h3">Friends</h1>
+    <p class="text-secondary">Add the lifters you want to compare yourself with on the leaderboard.</p>
+    <form method="get" class="d-flex gap-2 mb-3">
+      <input name="q" value="{{ q }}" class="form-control" placeholder="Search by username" aria-label="Search by username">
+      <button class="btn btn-outline-primary">Search</button>
+    </form>
+    {% if q %}
+    <ul class="list-group">
+      {% for found in results %}
+      <li class="list-group-item d-flex align-items-center gap-2">
+        {{ ui.badge(found.rank, 32) }}
+        <div class="me-auto">
+          {{ found.username }}<br>
+          <small><span class="{{ ui.tier(found.rank) }}">{{ found.rank }}</span> <span class="text-secondary">{{ found.total|lb }} lb</span></small>
+        </div>
+        {% if found.user_id in member_ids %}
+        <span class="text-secondary">Added</span>
+        {% else %}
+        <form method="post" action="{{ url_for('frontend.add_friend') }}">
+          <input type="hidden" name="member_id" value="{{ found.user_id }}">
+          <input type="hidden" name="q" value="{{ q }}">
+          <button class="btn btn-primary btn-sm">Add</button>
+        </form>
+        {% endif %}
+      </li>
+      {% else %}
+      <li class="list-group-item text-secondary">No lifters found.</li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </div>
+
+  <div class="col-md-6">
+    <h2 class="h5">Your friends ({{ members|length }})</h2>
+    <ul class="list-group">
+      {% for friend in members|sort(attribute='position') %}
+      <li class="list-group-item d-flex align-items-center gap-2">
+        {{ ui.badge(friend.rank, 32) }}
+        <div class="me-auto">
+          {{ friend.username }}<br>
+          <small><span class="{{ ui.tier(friend.rank) }}">{{ friend.rank }}</span> <span class="text-secondary">#{{ friend.position }} on the board</span></small>
+        </div>
+        <strong class="me-2 text-nowrap">{{ friend.total|lb }} lb</strong>
+        <form method="post" action="{{ url_for('frontend.remove_friend') }}">
+          <input type="hidden" name="member_id" value="{{ friend.user_id }}">
+          <button class="btn btn-outline-secondary btn-sm">Remove</button>
+        </form>
+      </li>
+      {% else %}
+      <li class="list-group-item text-secondary">You haven't added anyone yet.</li>
+      {% endfor %}
+    </ul>
+    {% if members %}<a class="btn btn-outline-secondary btn-sm mt-2" href="{{ url_for('frontend.leaderboard', scope='friends') }}">See the Friends board</a>{% endif %}
+  </div>
+</div>
+{% endblock %}

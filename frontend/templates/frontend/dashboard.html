@@ -1,41 +1,80 @@
 {% extends "frontend/base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<h1 class="h3 mb-4">Welcome back, {{ user.username }}</h1>
-
-<div class="card mb-4">
-  <div class="card-body">
-    <p class="text-secondary mb-1">Overall rank</p>
-    <p class="h2 mb-2">{{ rank.rank }} <span class="badge text-bg-secondary fs-6 align-middle">#{{ rank.position }}</span></p>
-    <p class="mb-2">Big 3 total: <strong>{{ rank.total|lb }} lb</strong></p>
-    {% if rank.next_rank %}
-    <div class="progress mb-1" role="progressbar" aria-label="Progress to {{ rank.next_rank }}"
-         aria-valuenow="{{ rank.progress_pct }}" aria-valuemin="0" aria-valuemax="100">
-      <div class="progress-bar" style="width: {{ rank.progress_pct }}%"></div>
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card text-center">
+      <div class="card-body">
+        {{ ui.badge(rank.rank, 140) }}
+        <h1 class="rank-name {{ ui.tier(rank.rank) }}">{{ rank.rank }}</h1>
+        <p>Big 3 total: <strong>{{ rank.total|lb }} lb</strong></p>
+        {% if rank.next_rank %}
+        <div class="d-flex justify-content-between small text-secondary mb-1">
+          <span>{{ rank.rank }}</span>
+          <span>{{ rank.next_rank }} {{ (rank.total + rank.lb_to_next)|lb }} lb</span>
+        </div>
+        <div class="progress mb-1" role="progressbar" aria-value-min="0" aria-value-max="100" aria-label="Progress to {{ rank.next_rank }}"
+            aria-valuenow="{{ rank.progress_pct }}">
+          <div class="progress-bar" style="width: {{ rank.progress_pct }}%"></div>
+        </div>
+        <small class="text-secondary">{{ rank.lb_to_next|lb }} lb to {{ rank.next_rank }}</small>
+        {% else %}
+        <small class="text-secondary">Top rank reached.</small>
+        {% endif %}
+        <a class="btn btn-outline-secondary w-100 mt-3" href="{{ url_for('frontend.leaderboard') }}">#{{ rank.position }} of {{ lifters }} on the Leaderboard</a>
+      </div>
     </div>
-    <small class="text-secondary">{{ rank.progress_pct }}% of the way to {{ rank.next_rank }} · {{ rank.lb_to_next|lb }} lb to go</small>
+  </div>
+
+  <div class="col-lg-8">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h2 class="h5 mb-0">The Rack</h2>
+      <a href="{{ url_for('frontend.profile') }}">All lifts</a>
+    </div>
+    <div class="row g-2 mb-4">
+      {% for item in rank.by_exercise %}
+      {% set lift = best.get(item.exercise_name) %}
+      <div class="col-4">
+        <div class="card h-100">
+          <div class="card-body p-2 p-md-3">
+            <h3 class="h6">{{ item.exercise_name }}</h3>
+            {% if lift %}
+            <p class="big-number mb-0">{{ lift.weight_lb|lb }} <small>lb</small></p>
+            <small class="text-secondary">{{ lift.reps }} reps<br>Est. 1RM {{ item.best_lb|round|lb }} lb</small>
+            {% else %}
+            <p class="text-secondary mb-0">No lift yet</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <h2 class="h5">Lift Log</h2>
+    {% if lifts %}
+    <div class="table-responsive">
+      <table class="table align-middle">
+        <thead><tr><th>Date</th><th>Exercise</th><th class="text-end">Weight</th><th class="text-end">Reps</th></tr></thead>
+        <tbody>
+          {% for lift in lifts %}
+          <tr>
+            <td>{{ lift.logged_at|day }}</td>
+            <td>
+              {{ lift.exercise.exercise_name }}
+              {% if lift.review_status == 'pending' %}<span class="badge text-bg-warning">Pending</span>
+              {% elif lift.review_status == 'rejected' %}<span class="badge text-bg-danger">Rejected</span>
+              {% elif lift.log_id in pr_ids %}<span class="badge badge-pr">PR</span>{% endif %}
+            </td>
+            <td class="text-end">{{ lift.weight_lb|lb }} lb</td>
+            <td class="text-end">{{ lift.reps }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
     {% else %}
-    <small class="text-secondary">Top rank reached.</small>
+    <p class="text-secondary">No lifts yet. <a href="{{ url_for('frontend.log_lift') }}">Log your first one</a> to get a rank.</p>
     {% endif %}
   </div>
 </div>
-
-<div class="d-flex justify-content-between align-items-center mb-2">
-  <h2 class="h5 mb-0">Recent lifts</h2>
-  <a class="btn btn-primary" href="{{ url_for('frontend.log_lift') }}">Log a lift</a>
-</div>
-{% if lifts %}
-<div class="table-responsive">
-  <table class="table bg-white">
-    <thead><tr><th>Date</th><th>Exercise</th><th>Weight</th><th>Reps</th></tr></thead>
-    <tbody>
-      {% for lift in lifts %}
-      <tr><td>{{ lift.logged_at }}</td><td>{{ lift.exercise_name }}</td><td>{{ lift.weight_lb }} lb</td><td>{{ lift.reps }}</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</div>
-{% else %}
-<p class="text-secondary">No lifts yet. Log your first one!</p>
-{% endif %}
 {% endblock %}

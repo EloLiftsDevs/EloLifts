@@ -16,9 +16,13 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import joinedload
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from database import (delete_lift, get_flagged_lifts, get_leaderboard, get_rank_summary, refresh_user_rank,
-                      search_users, update_lift_status)
+from database import (add_comparison_member, delete_lift, get_best_lift, get_big3_bests, get_comparison_group,
+                      get_flagged_lifts, get_leaderboard, get_rank_summary, refresh_user_rank,
+                      remove_comparison_member, search_users, update_lift_status)
 from models import Exercise, LiftLog, User, db
+from ranking import RANKED_EXERCISES, estimate_1rm
+
+from .radar import radar_chart
 
 bp = Blueprint("frontend", __name__, template_folder="templates")
 
@@ -111,13 +115,21 @@ def dashboard():
         .limit(10)
         .all()
     )
-    recent_lifts = [
-        {"logged_at": format_date(lift.logged_at), "exercise_name": lift.exercise.exercise_name,
-         "weight_lb": lift.weight_lb, "reps": lift.reps}
-        for lift in lifts
-    ]
-    return render_template("frontend/dashboard.html", user=user,
-                           rank=get_rank_summary(user.user_id), lifts=recent_lifts)
+
+    # big 3 cards
+    best = {}
+    for exercise in Exercise.query.filter(Exercise.exercise_name.in_(RANKED_EXERCISES)):
+        best[exercise.exercise_name] = get_best_lift(user.user_id, exercise.exercise_id)
+
+    # a lift in the log gets a PR badge if it's still their best for that exercise
+    pr_ids = []
+    for lift in lifts:
+        best_lift = get_best_lift(user.user_id, lift.exercise_id)
+        if best_lift and best_lift.log_id == lift.log_id:
+            pr_ids.append(lift.log_id)
+
+    return render_template("frontend/dashboard.html", rank=get_rank_summary(user.user_id), best=best,
+                           lifts=lifts, pr_ids=pr_ids, lifters=len(get_leaderboard()))
 
 
 @bp.route("/log", methods=["GET", "POST"])
@@ -130,21 +142,122 @@ def log_lift():
         message, status = save_lift(user, request.form)
         if message is None:
             return redirect(url_for("frontend.dashboard"))
-    exercises = Exercise.query.order_by(Exercise.exercise_name).all()
-    return render_template("frontend/log_lift.html", exercises=exercises, message=message), status
+
+    # which exercise is picked (the exercise buttons are links with ?exercise_id=)
+    if request.method == "POST":
+        picked_id = request.form.get("exercise_id", type=int)
+    else:
+        picked_id = request.args.get("exercise_id", type=int)
+    exercises = Exercise.query.order_by(Exercise.exercise_id).all()
+    selected = exercises[0] if exercises else None
+    for exercise in exercises:
+        if exercise.exercise_id == picked_id:
+            selected = exercise
+
+    best = None
+    best_1rm = None
+    if selected:
+        best = get_best_lift(user.user_id, selected.exercise_id)
+        if best:
+            best_1rm = estimate_1rm(best.weight_lb, best.reps)
+
+    # keep what they typed if saving failed, or fill in the weight from a quick weight button
+    if request.method == "POST":
+        weight = request.form.get("weight_lb", "")
+        reps = request.form.get("reps", "")
+    else:
+        weight = request.args.get("weight", "")
+        reps = 5
+
+    return render_template("frontend/log_lift.html", exercises=exercises, selected=selected, best=best,
+                           best_1rm=best_1rm, weight=weight, reps=reps, message=message), status
 
 
 @bp.route("/leaderboard")
 @login_required
 def leaderboard():
-    return render_template("frontend/leaderboard.html", rows=get_leaderboard(), user=get_current_user())
+    user = get_current_user()
+    scope = request.args.get("scope", "all")
+    rows = get_leaderboard()
+
+    if scope == "friends":
+        #comparison group
+        group_ids = [user.user_id]
+        for member in get_comparison_group(user.user_id):
+            group_ids.append(member.member_id)
+        rows = [row for row in rows if row["user_id"] in group_ids]
+
+    podium = []
+    if scope == "all" and len(rows) >= 3:
+        podium = rows[:3]
+
+    bests = get_big3_bests([row["user_id"] for row in rows])
+    return render_template("frontend/leaderboard.html", user=user, rows=rows, bests=bests,
+                           podium=podium, scope=scope)
 
 
 @bp.route("/profile")
 @login_required
 def profile():
     user = get_current_user()
-    return render_template("frontend/profile.html", user=user, rank=get_rank_summary(user.user_id))
+    # best set for every exercise they've done
+    prs = []
+    for exercise in Exercise.query.order_by(Exercise.exercise_id):
+        best = get_best_lift(user.user_id, exercise.exercise_id)
+        if best:
+            prs.append(best)
+    return render_template("frontend/profile.html", user=user, rank=get_rank_summary(user.user_id),
+                           prs=prs, radar=radar_chart(user.user_id))
+
+
+@bp.route("/friends")
+@login_required
+def friends():
+    user = get_current_user()
+    q = request.args.get("q", "").strip()
+
+    # leaderboard rows by user id so each friend can show their rank and total
+    board = {}
+    for row in get_leaderboard():
+        board[row["user_id"]] = row
+
+    member_ids = []
+    members = []
+    for member in get_comparison_group(user.user_id):
+        member_ids.append(member.member_id)
+        members.append(board[member.member_id])
+
+    results = []
+    if q:
+        for found in search_users(q):
+            if found.user_id != user.user_id:
+                results.append(board[found.user_id])
+
+    return render_template("frontend/friends.html", q=q, members=members, member_ids=member_ids,
+                           results=results)
+
+
+@bp.route("/friends/add", methods=["POST"])
+@login_required
+def add_friend():
+    user = get_current_user()
+    member_id = request.form.get("member_id", type=int)
+    if member_id and member_id != user.user_id and db.session.get(User, member_id):
+        try:
+            add_comparison_member(user.user_id, member_id)
+        except IntegrityError:
+            # already in their group
+            db.session.rollback()
+    return redirect(url_for("frontend.friends", q=request.form.get("q", "")))
+
+
+@bp.route("/friends/remove", methods=["POST"])
+@login_required
+def remove_friend():
+    member_id = request.form.get("member_id", type=int)
+    if member_id:
+        remove_comparison_member(get_current_user().user_id, member_id)
+    return redirect(url_for("frontend.friends"))
 
 
 # admin pages. all of these use @admin_required, hiding the nav links isn't enough on its own
@@ -388,6 +501,7 @@ def save_lift(user, form):
     return None, None
 
 
+@bp.app_template_filter("day")
 def format_date(logged_at):
     #logged_at is UTC so convert it to the server's local time for display
     local = logged_at.replace(tzinfo=timezone.utc).astimezone()

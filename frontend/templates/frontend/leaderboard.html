@@ -1,18 +1,55 @@
 {% extends "frontend/base.html" %}
 {% block title %}Leaderboard{% endblock %}
 {% block content %}
-<h1 class="h3 mb-4">Leaderboard <small class="text-secondary fs-6">Squat + bench + deadlift</small></h1>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div>
+    <h1 class="h3 mb-0">Big 3 board</h1>
+    <small class="text-secondary">Best squat + bench + deadlift added together</small>
+  </div>
+  <div class="btn-group">
+    <a class="btn btn-outline-secondary{% if scope == 'all' %} active{% endif %}" href="{{ url_for('frontend.leaderboard') }}">Everyone</a>
+    <a class="btn btn-outline-secondary{% if scope == 'friends' %} active{% endif %}" href="{{ url_for('frontend.leaderboard', scope='friends') }}">Friends</a>
+  </div>
+</div>
+
+{% if podium %}
+<div class="podium mb-4">
+  {# 2nd place on the left, 1st in the middle, 3rd on the right #}
+  {% for row in [podium[1], podium[0], podium[2]] %}
+  <div class="podium-spot place-{{ row.position }}">
+    {{ ui.badge(row.rank, 64 if row.position == 1 else 48) }}
+    <div class="podium-name">{{ row.username }}</div>
+    <div class="podium-block">
+      #{{ row.position }}<br>
+      <span class="big-number">{{ row.total|lb }}</span> lb
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if scope == 'friends' and rows|length == 1 %}
+<p class="text-secondary">Nobody in your group yet. <a href="{{ url_for('frontend.friends') }}">Add some friends</a> to compare with them here.</p>
+{% endif %}
+
 <div class="table-responsive">
-  <table class="table bg-white">
-    <thead><tr><th>#</th><th>Lifter</th><th>Rank</th><th class="text-end">Big 3 total</th></tr></thead>
+  <table class="table align-middle">
+    <thead>
+      <tr><th>#</th><th>Lifter</th><th>Rank</th><th class="text-end d-none d-md-table-cell">Squat</th>
+        <th class="text-end d-none d-md-table-cell">Bench</th><th class="text-end d-none d-md-table-cell">Deadlift</th><th class="text-end">Total</th></tr>
+    </thead>
     <tbody>
       {% for row in rows %}
-      {# compare by id not username since usernames aren't unique #}
+      {% set lifts = bests[row.user_id] %}
+      {# compare by id since usernames aren't unique #}
       <tr{% if row.user_id == user.user_id %} class="table-primary"{% endif %}>
         <td>{{ row.position }}</td>
         <td>{{ row.username }}{% if row.user_id == user.user_id %} <span class="badge text-bg-primary">You</span>{% endif %}</td>
-        <td>{{ row.rank }}</td>
-        <td class="text-end">{{ row.total|lb }} lb</td>
+        <td class="text-nowrap">{{ ui.badge(row.rank, 24) }} <span class="{{ ui.tier(row.rank) }}">{{ row.rank }}</span></td>
+        <td class="text-end d-none d-md-table-cell">{{ lifts['Back Squat']|round|lb }}</td>
+        <td class="text-end d-none d-md-table-cell">{{ lifts['Bench Press']|round|lb }}</td>
+        <td class="text-end d-none d-md-table-cell">{{ lifts['Deadlift']|round|lb }}</td>
+        <td class="text-end"><strong>{{ row.total|lb }} lb</strong></td>
       </tr>
       {% endfor %}
     </tbody>
