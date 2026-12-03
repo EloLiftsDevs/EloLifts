@@ -1,0 +1,12 @@
+{% if radar.axes|length >= 3 %}
+<svg class="radar" viewBox="0 0 {{ radar.size }} {{ radar.size }}">
+  {% for ring in radar.rings %}<polygon points="{{ ring }}" fill="none" stroke="#2a3138"/>{% endfor %}
+  {% for axis in radar.axes %}<line x1="{{ radar.centre }}" y1="{{ radar.centre }}" x2="{{ axis.end[0] }}" y2="{{ axis.end[1] }}" stroke="#2a3138"/>{% endfor %}
+  {% if radar.has_lifts %}<polygon points="{{ radar.shape }}" fill="rgba(47, 181, 154, 0.25)" stroke="#2fb59a" stroke-width="2"/>{% endif %}
+  {% for axis in radar.axes %}
+  <text x="{{ axis.label[0] }}" y="{{ axis.label[1] - 7 }}" text-anchor="middle">{{ axis.name }}</text>
+  <text class="value" x="{{ axis.label[0] }}" y="{{ axis.label[1] + 9 }}" text-anchor="middle">{{ axis.value|round|lb if axis.value else '-' }}</text>
+  {% endfor %}
+</svg>
+{% endif %}
+{% if not radar.has_lifts %}<p class="text-secondary">Log a lift to fill in your chart.</p>{% endif %}

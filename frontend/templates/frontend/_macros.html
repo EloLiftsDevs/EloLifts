@@ -1,0 +1,9 @@
+{# rank badge picture  #}
+{% macro badge(rank_name, size) -%}
+<img src="{{ url_for('static', filename='badges/' ~ (rank_name or 'Bronze')|lower ~ '.svg') }}" alt="{{ rank_name }}" width="{{ size }}" height="{{ size }}">
+{%- endmacro %}
+
+{# rank name color #}
+{% macro tier(rank_name) -%}
+rank-{{ (rank_name or 'Bronze')|lower }}
+{%- endmacro %}

@@ -1,23 +1,39 @@
 {% extends "frontend/base.html" %}
 {% block title %}Profile{% endblock %}
 {% block content %}
-<h1 class="h3 mb-4">{{ user.username }}</h1>
-<div class="card mb-4">
-  <div class="card-body">
-    <p class="mb-1"><span class="text-secondary">Email:</span> {{ user.email }}</p>
-    <p class="mb-0"><span class="text-secondary">Overall rank:</span> {{ rank.rank }} (#{{ rank.position }})</p>
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="d-flex align-items-center gap-3 mb-4">
+      {{ ui.badge(rank.rank, 96) }}
+      <div>
+        <h1 class="h3 mb-0">{{ user.username }}</h1>
+        <p class="rank-name rank-name-small {{ ui.tier(rank.rank) }} mb-0">{{ rank.rank }}</p>
+        <small class="text-secondary">{{ rank.total|lb }} lb Big 3 total, #{{ rank.position }} on the board</small>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <h2 class="h5">Your stats <small class="text-secondary">(est. 1RM in lb)</small></h2>
+        {% include "frontend/_radar.html" %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="pr-board">
+      <h2 class="h4">PR board</h2>
+      <table class="table table-sm mb-0">
+        {% for pr in prs %}
+        <tr>
+          <td>{{ pr.exercise.exercise_name }}</td>
+          <td class="text-end"><strong>{{ pr.weight_lb|lb }} x {{ pr.reps }}</strong></td>
+          <td class="text-end">{{ pr.logged_at|day }}</td>
+        </tr>
+        {% else %}
+        <tr><td>No PRs yet. Your first lift goes up here.</td></tr>
+        {% endfor %}
+      </table>
+    </div>
   </div>
 </div>
-<h2 class="h5">Personal records</h2>
-<p class="text-secondary small">Best estimated one-rep max for each lift. These add up to your rank.</p>
-<ul class="list-group">
-  {% for item in rank.by_exercise %}
-  <li class="list-group-item d-flex justify-content-between">
-    <span>{{ item.exercise_name }}</span><span>{{ item.best_lb|lb }} lb</span>
-  </li>
-  {% endfor %}
-  <li class="list-group-item d-flex justify-content-between fw-semibold">
-    <span>Big 3 total</span><span>{{ rank.total|lb }} lb</span>
-  </li>
-</ul>
 {% endblock %}

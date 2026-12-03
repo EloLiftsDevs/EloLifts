@@ -1,38 +1,60 @@
+{% import "frontend/_macros.html" as ui %}
 <!doctype html>
-<html lang="en">
+<html lang="en" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}{% endblock %} · EloLifts</title>
+  <title>{% block title %}{% endblock %} - EloLifts</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/elolifts.css') }}">
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo.svg') }}">
 </head>
-<body class="bg-light">
-  <nav class="navbar navbar-expand bg-white border-bottom mb-4">
-    <div class="container flex-wrap gap-2">
-      <a class="navbar-brand fw-bold" href="{{ url_for('frontend.dashboard') }}">EloLifts</a>
-      {% if not hide_nav %}
-      {% set nav_links = [('frontend.dashboard', 'Dashboard'), ('frontend.log_lift', 'Log a lift'),
-                          ('frontend.leaderboard', 'Leaderboard'), ('frontend.profile', 'Profile')] %}
-      {% if current_user.is_authenticated and current_user.is_admin %}
-        {% set nav_links = nav_links + [('frontend.admin_lifts', 'Review lifts'), ('frontend.admin_users', 'Users')] %}
+<body>
+{% set nav_links = [('frontend.dashboard', 'Home', 'bi-house-door'), ('frontend.log_lift', 'Log', 'bi-plus-square'),
+                    ('frontend.leaderboard', 'Leaderboard', 'bi-trophy'), ('frontend.profile', 'Profile', 'bi-person')] %}
+{% if not hide_nav %}
+<nav class="navbar navbar-expand topbar mb-4">
+  <div class="container">
+    <a class="navbar-brand logo" href="{{ url_for('frontend.dashboard') }}">
+      <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="28" height="28"> ELO LIFTS</a>
+    <ul class="navbar-nav d-none d-md-flex">
+      {% for endpoint, label, icon in nav_links %}
+      <li class="nav-item"><a class="nav-link{% if request.endpoint == endpoint %} active{% endif %}" href="{{ url_for(endpoint) }}">{{ label }}</a></li>
+      {% endfor %}
+      {% if current_user.is_admin %}
+      <li class="nav-item"><a class="nav-link{% if request.endpoint == 'frontend.admin_lifts' %} active{% endif %}" href="{{ url_for('frontend.admin_lifts') }}">Review lifts</a></li>
+      <li class="nav-item"><a class="nav-link{% if request.endpoint == 'frontend.admin_users' %} active{% endif %}" href="{{ url_for('frontend.admin_users') }}">Users</a></li>
       {% endif %}
-      <ul class="navbar-nav flex-wrap">
-        {% for endpoint, label in nav_links %}
-        <li class="nav-item">
-          <a class="nav-link{% if request.endpoint == endpoint %} active fw-semibold{% endif %}"
-             {% if request.endpoint == endpoint %}aria-current="page"{% endif %}
-             href="{{ url_for(endpoint) }}">{{ label }}</a>
-        </li>
-        {% endfor %}
-      </ul>
-      <a class="btn btn-outline-secondary btn-sm ms-auto" href="{{ url_for('frontend.logout') }}">Log out</a>
-      {% endif %}
-    </div>
-  </nav>
-  <main class="container pb-5">
-    {% for flashed in get_flashed_messages() %}<div class="alert alert-info">{{ flashed }}</div>{% endfor %}
-    {% if message %}<div class="alert alert-info">{{ message }}</div>{% endif %}
-    {% block content %}{% endblock %}
-  </main>
+    </ul>
+    <a class="btn btn-primary btn-sm ms-auto d-none d-md-inline-block" href="{{ url_for('frontend.log_lift') }}">+ Load the bar</a>
+    
+    <details class="account ms-auto ms-md-3">
+      <summary>{{ ui.badge(current_user.rank, 24) }} {{ current_user.username }}</summary>
+      <div class="account-menu">
+        <p class="mb-2"><b>{{ current_user.username }}</b><br><span class="{{ ui.tier(current_user.rank) }}">{{ current_user.rank }}</span></p>
+        <a href="{{ url_for('frontend.profile') }}">View profile</a>
+        <a href="{{ url_for('frontend.friends') }}">Friends</a>
+        <a href="{{ url_for('frontend.logout') }}">Log out</a>
+      </div>
+    </details>
+  </div>
+</nav>
+{% endif %}
+
+<main class="container pb-5">
+  {% for flashed in get_flashed_messages() %}<div class="alert alert-info">{{ flashed }}</div>{% endfor %}
+  {% if message %}<div class="alert alert-danger">{{ message }}</div>{% endif %}
+  {% block content %}{% endblock %}
+</main>
+
+{% if not hide_nav %}
+{# phones - links replaced with phone tab bar at bottom#}
+<nav class="tabbar d-md-none">
+  {% for endpoint, label, icon in nav_links %}
+  <a href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} class="active"{% endif %}><i class="bi {{ icon }}"></i>{{ label }}</a>
+  {% endfor %}
+</nav>
+{% endif %}
 </body>
 </html>
